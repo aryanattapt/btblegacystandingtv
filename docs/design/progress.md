@@ -1,0 +1,102 @@
+# Progres Desain BTB Legacy (Penpot)
+
+- **Tanggal:** 2026-12-09
+- **Pemilik:** Shoko Makinohara (UI/UX)
+- **File desain:** Penpot `New File 1`, versi `V1`
+- **Status gate:** G1 approved (2026-12-07). **G2 belum approved** (hanya user yang dapat menyetujui, lewat Sakuta).
+- **Catatan:** Penpot adalah acuan desain dan prototype, bukan aplikasi kiosk. Produk asli tetap Next.js (`/kiosk/*`, `/gallery/*`, `/admin/*`).
+
+## 1. Ringkasan angka (dicek otomatis di Penpot)
+
+| Halaman Penpot | Layar | Interaksi | Tautan putus | Layar buntu | Tak terjangkau dari layar awal | Flow (layar awal) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `01 Standing TV (1080x1920)` | 63 papan `TV-*` (52 EN + 10 versi ID + 1 papan demo) | 576 | 0 | 0 | 0 | `Standing TV Interaktif` (`TV-01`) |
+| `02 Galeri HP (360)` | 11 layar + `HP-D1` | 39 | 0 | 0 | 0 | `Galeri HP` (`HP-01`) |
+| `03 CMS Staf (1440x900)` | 10 layar + `CMS-D1` | 33 | 0 | 0 | 0 | `CMS Staf` (`CMS-01`) |
+
+Angka halaman 02 dan 03 berasal dari pemeriksaan sebelumnya (tidak disentuh di ronde terakhir). Teks meluber di layar ID: 0.
+
+## 2. Identitas visual TV (gaya editorial krem hangat)
+
+- Kanvas kertas arsip krem `#FBF7EE`, header gelombang navy `#0B2D52` dengan garis emas `#F2B04A`.
+- Font: judul DM Serif Display, tagline Dancing Script, isi Plus Jakarta Sans.
+- Toggle bahasa: aktif oranye `#ee922e` dengan teks `#002449`; tidak aktif tanpa isi dengan teks `#b8cbe0`.
+- Lambang perisai BTB + "BTB School". Target sentuh >= 96 px.
+- **Perhatian:** `docs/design/DESIGN.md` masih mencatat tema full navy dan belum diselaraskan dengan gaya ini.
+
+## 3. Struktur layar Standing TV
+
+- `TV-01` layar awal (attract), `TV-02` / `TV-02b` Home (6 menu).
+- Submenu: `TV-03`, `TV-03a` sampai `TV-03e` (satu per menu).
+- Koleksi: `TV-04` sampai `TV-06`, `TV-18` sampai `TV-42` (29 koleksi editorial).
+- Detail: `TV-05` (foto), `TV-11` (Then & Now, P1), template bersama `TV-43` Profil Alumni, `TV-44` Prestasi, `TV-45` Tokoh.
+- Utilitas: `TV-07` Find Your Year, `TV-08` halaman angkatan, `TV-09` QR, `TV-10` Still exploring (timeout 60 detik + hitung mundur 10 detik), `TV-14` / `TV-14b` Search by name (P1).
+- State: `TV-12` entri dicabut, `TV-13` layar merek, `TV-15` loading, `TV-16` koleksi kosong, `TV-17` media gagal muat.
+- Papan prototype (bukan produk): `TV-D1` pintu masuk layar state, `HP-D1`, `CMS-D1`.
+
+## 4. Interaksi yang sudah dipasang (TV)
+
+- Semua layar isi membuka `TV-10` setelah 60 detik tanpa sentuhan. Keep exploring kembali ke layar tadi; hitung mundur 10 detik menuju `TV-01`.
+- `TV-12` otomatis ke `TV-02` setelah 5 detik. `TV-13` kembali ke `TV-01` setelah 6 detik (tambahan demo, belum ada di spec G1). `TV-15` ke `TV-05` setelah 3 detik (tambahan demo).
+- 60 kartu koleksi membuka template detail sesuai jenis. 15 koleksi foto membuka `TV-05`.
+- `TV-14` tidak lagi buntu; `TV-16` dan `TV-17` tombolnya diperbaiki satu tujuan.
+- Share Penpot memakai layar paling atas di Layers (index 0). `TV-01`, `HP-01`, `CMS-01` harus tetap elemen paling atas halamannya. Papan baru memakai `sendToBack()`.
+
+## 5. Versi Indonesia (dwibahasa) pada TV
+
+Selesai (opsi 1, layar utama saja), 10 papan di sisi kanan kanvas (x + 13000):
+
+| Papan ID | Asal |
+| --- | --- |
+| `TV-03-ID` Sejarah Kami | `TV-03` |
+| `TV-03a-ID` sampai `TV-03e-ID` | `TV-03a` sampai `TV-03e` |
+| `TV-43-ID`, `TV-44-ID`, `TV-45-ID` | template detail |
+| `TV-10-ID` Masih menjelajah? | `TV-10` |
+
+- `TV-02b` (Home ID) sudah ada sebelumnya; kartu menunya kini membuka hub ID.
+- Tombol Bahasa dua arah di 9 layar EN dan 10 layar ID. Di layar ID, Beranda membuka `TV-02b` dan idle 60 detik membuka `TV-10-ID`.
+- Dari hub ID, kartu koleksi masih membuka halaman koleksi EN.
+
+Glosarium yang dipakai:
+
+| EN | ID |
+| --- | --- |
+| Our History | Sejarah Kami |
+| Alumni Gallery | Galeri Alumni |
+| Memories Through the Years | Kenangan dari Masa ke Masa |
+| Alumni Stories | Cerita Alumni |
+| Hall of Fame | Dinding Prestasi |
+| People Who Shaped BTB | Tokoh yang Membentuk BTB |
+| Class Photos | Foto Angkatan |
+| Find Your Year | Cari Angkatan |
+| On your phone | Buka di HP |
+| Language | Bahasa |
+
+## 6. Galeri HP dan CMS
+
+- Galeri HP: tombol Back di `HP-03`, `HP-05.1` sampai `HP-05.5`, `HP-06`; `HP-05.2` Clear filters ke `HP-04`; `HP-05.3` Try again; `HP-05.4` Back to gallery ke `HP-01`; baris hasil `HP-06` ke `HP-03`. Papan `HP-D1` (dibuka dari area tak terlihat 48x48 px di logo `HP-01`).
+- CMS: menu samping `CMS-10` tersambung; menu Arsip di `CMS-03`, `CMS-04`, `CMS-05`, `CMS-09` ke `CMS-07`. Papan `CMS-D1` (dibuka dari area tak terlihat 96x96 px di pojok `CMS-01`).
+- Halaman HP dan CMS belum dipercantik ke gaya krem baru dan belum diperiksa visual satu per satu di View Mode.
+
+## 7. Belum selesai
+
+1. Versi ID untuk `TV-04` sampai `TV-09`, `TV-11` sampai `TV-42` (opsi 2, semua layar dwibahasa).
+2. Detail koleksi masih 3 template dengan nama berlabel "(contoh)" dan foto contoh berulang. Isi asli menunggu D-04.
+3. Chip di `TV-43-ID` ("Angkatan 2005", "Teknik", "Singapura") jaraknya belum rata.
+4. Link Share belum dibuka ulang di tab baru (butuh izin browser dari user). Belum terbukti membuka `TV-01`, `HP-01`, `CMS-01`.
+5. `docs/design/DESIGN.md` masih tema full navy; perlu diselaraskan dengan gaya krem sebelum implementasi.
+6. `docs/design/flows/btb-legacy-p0.md` belum memuat 10 papan ID dan `TV-15` auto-advance.
+7. Prototype HTML lokal (`docs/design/mockups`) belum disinkronkan dengan gaya baru.
+8. **G2 belum approved.**
+
+## 8. Keputusan klien yang masih terbuka (bukan tugas desain)
+
+- D-02: penyedia OIDC dan domain tiap permukaan.
+- D-03: PIC Publisher, bukti izin tayang, retensi.
+- D-04: paket konten pilot dan logo resmi.
+
+## 9. Catatan teknis untuk pekerjaan Penpot berikutnya
+
+- Mengubah `text.characters` lewat plugin kadang tidak memperbarui tampilan kanvas dan ekspor (teks lama tetap tergambar). Solusi yang berhasil: ubah `growType` teks (mis. ke `fixed` atau `auto-height`), isi ulang `characters`, lalu kembalikan `growType` aslinya pada panggilan terpisah.
+- Kloning puluhan papan dalam satu panggilan membuat Penpot macet ("Page Unresponsive"). Kerjakan per batch kecil (sekitar 10 papan).
+- Tab Penpot bisa ter-suspend sehingga MCP terputus; fokuskan tab untuk membangunkan.

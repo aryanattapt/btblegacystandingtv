@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BTB Legacy · Galeri Online HP & Tablet/Desktop Mockup (EN/ID)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --navy-bg:#00305E;
+    --navy-deep:#001F3F;
+    --navy-card:#0A4373;
+    --navy-card-2:#12558F;
+    --navy-line:rgba(255,255,255,.16);
+    --cream:#F7F3EA;
+    --gold:#F2B04A;
+    --gold-soft:#FFC46B;
+    --focus:#FFD79A;
+    --surface:#F3F6FA;
+    --ink:#00305E;
+    --ink-body:#24334A;
+    --ink-muted:#526179;
+    --line:#C8D8EA;
+    --success:#125E38;
+    --danger:#B42318;
+    --font:Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--font);background:#101923;color:#fff}
+  button:focus-visible,select:focus-visible,a:focus-visible{
+    outline:4px solid var(--focus);outline-offset:3px;
+  }
+  .touch-44{min-width:44px;min-height:44px}
+  .shell-frame{
+    background:var(--surface);color:var(--ink);border-radius:24px;overflow:hidden;
+    box-shadow:0 32px 80px rgba(0,0,0,.45),0 0 0 8px #0b1520,0 0 0 10px #2b3d52;
+    transition:width .2s ease;
+  }
+  .sk{
+    background:linear-gradient(90deg,#dbe5f1 25%,#edf3fa 50%,#dbe5f1 75%);
+    background-size:200% 100%;animation:shimmer 1.4s infinite;
+  }
+  @media (prefers-reduced-motion: reduce){
+    .sk{animation:none}
+  }
+  @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+</style>
+</head>
+<body class="min-h-screen p-4 md:p-6 flex flex-col items-center gap-5">
+
+  <!-- Control Bar (bukan bagian UI pengunjung) -->
+  <header class="w-full max-w-[1120px] bg-[#1b2836] border border-[#2b3d52] rounded-2xl p-4 flex flex-wrap items-center gap-3 text-sm text-[#dbe6f2]">
+    <span class="font-bold uppercase tracking-wider text-[#ffd79a]">Review Mockup Galeri HP & Tablet</span>
+
+    <label class="flex items-center gap-2">
+      <span>Lebar:</span>
+      <select id="ctrlViewport" class="bg-[#cfe0f2] text-[#0b1a29] rounded-lg px-2.5 py-1.5 font-medium">
+        <option value="mobile">HP 360 px (1 kolom · HP-01..06)</option>
+        <option value="desktop">Tablet/Desktop 960 px (2 kolom · HP-07)</option>
+      </select>
+    </label>
+
+    <label class="flex items-center gap-2">
+      <span>State:</span>
+      <select id="ctrlState" class="bg-[#cfe0f2] text-[#0b1a29] rounded-lg px-2.5 py-1.5 font-medium">
+        <option value="default">Default (data aktif)</option>
+        <option value="loading">Loading (HP-05.1)</option>
+        <option value="empty">Empty filter (HP-05.2)</option>
+        <option value="network">Network error (HP-05.3)</option>
+        <option value="removed">Item removed (HP-05.4)</option>
+        <option value="disabled">Gallery disabled (HP-05.5)</option>
+      </select>
+    </label>
+
+    <label class="flex items-center gap-2">
+      <span>Layar:</span>
+      <select id="ctrlScreen" class="bg-[#cfe0f2] text-[#0b1a29] rounded-lg px-2.5 py-1.5 font-medium">
+        <option value="home">Home (6 Menu)</option>
+        <option value="category">Kategori · Our History</option>
+        <option value="years">Find Your Year (Filter)</option>
+        <option value="detail">Detail Album · The Beginning</option>
+      </select>
+    </label>
+
+    <button id="ctrlReset" type="button" class="ml-auto bg-[#ffd79a] text-[#0b1a29] font-semibold px-3 py-1.5 rounded-lg cursor-pointer">
+      Reset ke Home
+    </button>
+  </header>
+
+  <main class="w-full max-w-[1120px] flex flex-col lg:flex-row items-start justify-center gap-6">
+    <!-- Device Preview -->
+    <section aria-label="Pratinjau Galeri Online" class="w-full flex justify-center overflow-x-auto pb-2">
+      <div id="deviceFrame" class="shell-frame" style="width:360px;min-height:720px;"></div>
+    </section>
+
+    <!-- Anotasi untuk Review G2 & Engineer -->
+    <aside class="w-full lg:w-[360px] shrink-0 bg-[#182433] border border-[#2b3d52] rounded-2xl p-4 text-xs leading-relaxed text-[#dbe6f2] space-y-3">
+      <h2 class="text-sm font-bold text-[#ffd79a] uppercase tracking-wide">Anotasi Desain (Acuan Mai & G2)</h2>
+      <div id="annoBox" class="space-y-2"></div>
+      <div class="pt-2 border-t border-[#2b3d52] text-[#9fb6cd] space-y-1">
+        <p><strong class="text-white">Spec G1 terkait:</strong> US-03 (Find Your Year + pemulihan filter saat Back), US-04 (Dwibahasa EN/ID penuh + persistensi navigasi), US-05 (QR kontekstual, 1 kolom 360–599 px, >=44×44 px, status nonaktif/dicabut/network).</p>
+        <p><strong class="text-white">Catatan implementasi:</strong> Target sentuh >= 44×44 CSS px di seluruh tombol/baris; tidak ada scroll horizontal pada 360 px; aset foto memakai placeholder hingga D-04 tersedia.</p>
+      </div>
+    </aside>
+  </main>
+
+<script>
+(function(){
+  const state = {
+    viewport: "mobile",
+    viewState: "default",
+    screen: "home",
+    lang: "en",
+    selectedYear: "2006",
+    selectedCol: "all",
+    photoIdx: 0
+  };
+
+  const I18N = {
+    en: {
+      brand: "BTB Legacy",
+      galleryTag: "Online Gallery",
+      school: "BTB SCHOOL DIGITAL ARCHIVE",
+      motto: "Our Story. Our People. Our Journey.",
+      heroSub: "Explore curated school memories, alumni milestones, and campus history.",
+      findYear: "Find Your Year",
+      explore: "Explore 6 Collections",
+      colCount: "29 curated collections · P0",
+      loadingTitle: "Loading archive…",
+      loadingDesc: "Fetching approved stories and photos for your phone.",
+      emptyTitle: "No items for this year",
+      emptyDesc: "No published gallery items match the current year and collection filter.",
+      clearFilters: "Clear filters",
+      netTitle: "The gallery is temporarily unavailable",
+      netDesc: "Please check your internet connection and try again.",
+      tryAgain: "Try again",
+      removedTitle: "This item is no longer available",
+      removedDesc: "The school may have withdrawn gallery permission for this entry.",
+      backGallery: "Back to gallery",
+      disabledTitle: "Online gallery is currently unavailable",
+      disabledDesc: "The school has paused public mobile gallery access. Please visit the Standing TV at BTB School.",
+      campusNote: "Available on campus Standing TV",
+      allYears: "All years",
+      allCols: "All collections",
+      back: "Back",
+      home: "Home",
+      collections: "collections",
+      prev: "Previous",
+      next: "Next",
+      photoOf: "Photo"
+    },
+    id: {
+      brand: "BTB Legacy",
+      galleryTag: "Galeri Online",
+      school: "ARSIP DIGITAL BTB SCHOOL",
+      motto: "Kisah Kami. Warga Kami. Perjalanan Kami.",
+      heroSub: "Jelajahi kenangan sekolah, jejak alumni, dan sejarah kampus BTB dalam genggaman.",
+      findYear: "Cari Angkatanmu",
+      explore: "Jelajahi 6 Menu Utama",
+      colCount: "29 koleksi terkurasi · P0",
+      loadingTitle: "Memuat arsip…",
+      loadingDesc: "Mengambil cerita dan foto berizin tayang untuk ponselmu.",
+      emptyTitle: "Belum ada entri untuk angkatan ini",
+      emptyDesc: "Kombinasi filter angkatan dan koleksi saat ini tidak memiliki item tayang di galeri.",
+      clearFilters: "Hapus semua filter",
+      netTitle: "Galeri sedang tidak dapat dimuat",
+      netDesc: "Periksa koneksi internet Anda lalu coba muat ulang.",
+      tryAgain: "Coba lagi",
+      removedTitle: "Konten ini sudah tidak tersedia",
+      removedDesc: "Sekolah mungkin telah mencabut izin tayang galeri untuk entri ini.",
+      backGallery: "Kembali ke galeri",
+      disabledTitle: "Galeri online sedang nonaktif",
+      disabledDesc: "Akses galeri publik di HP sedang dijeda oleh sekolah. Silakan jelajahi di Standing TV kampus BTB.",
+      campusNote: "Tersedia di Standing TV kampus",
+      allYears: "Semua tahun",
+      allCols: "Semua koleksi",
+      back: "Kembali",
+      home: "Beranda",
+      collections: "koleksi",
+      prev: "Sebelumnya",
+      next: "Berikutnya",
+      photoOf: "Foto"
+    }
+  };
+
+  const CATEGORIES = [
+    { id:"our-history", num:"01", en:"Our History", idName:"Sejarah Kami", count:4, descEn:"The Beginning, School Timeline, Our Campuses, Milestones", descId:"Awal Berdiri, Linimasa Sekolah, Kampus Kami, Tonggak Sejarah" },
+    { id:"alumni-gallery", num:"02", en:"Alumni Gallery", idName:"Galeri Alumni", count:3, descEn:"Class Photos, Graduation Memories, Alumni Reunions", descId:"Foto Kelas, Kenangan Wisuda, Reuni Alumni" },
+    { id:"memories", num:"03", en:"Memories Through the Years", idName:"Kenangan Sepanjang Masa", count:6, descEn:"School Life, Field Trips, Sports, Arts, Celebrations, Graduation Day", descId:"Kehidupan Sekolah, Kunjungan, Olahraga, Seni, Perayaan, Hari Wisuda" },
+    { id:"alumni-stories", num:"04", en:"Alumni Stories", idName:"Kisah Alumni", count:5, descEn:"Where Are They Now?, Achievements, Universities, Career Stories", descId:"Kabar Mereka Kini, Prestasi, Universitas, Kisah Karier" },
+    { id:"hall-of-fame", num:"05", en:"Hall of Fame", idName:"Balai Prestasi", count:5, descEn:"Academic, Sports, Arts & Creativity, International Competitions", descId:"Akademik, Olahraga, Seni & Kreativitas, Kompetisi Internasional" },
+    { id:"people-of-btb", num:"06", en:"People Who Shaped BTB", idName:"Tokoh Penggerak BTB", count:5, descEn:"Founders, Principals, Teachers, Staff & Community, Appreciation", descId:"Pendiri, Kepala Sekolah, Guru, Staf & Komunitas, Apresiasi" }
+  ];
+
+  const HISTORY_COLS = [
+    { slug:"the-beginning", en:"The Beginning", id:"Awal Mula", descEn:"Founding vision and early campus milestones.", descId:"Visi pendirian dan tonggak awal kampus BTB.", count:6 },
+    { slug:"school-timeline", en:"School Timeline", id:"Linimasa Sekolah", descEn:"Chronological moments from 1985 to present.", descId:"Momen kronologis dari 1985 hingga kini.", count:12 },
+    { slug:"our-campuses", en:"Our Campuses", id:"Kampus Kami", descEn:"Spaces where generations learned and grew.", descId:"Ruang belajar yang menjadi rumah berbagai generasi.", count:5 },
+    { slug:"milestones", en:"Milestones", id:"Tonggak Sejarah", descEn:"Accreditation, expansions, and school awards.", descId:"Akreditasi, pengembangan fasilitas, dan penghargaan.", count:8 }
+  ];
+
+  const YEAR_ITEMS = [
+    { year:"2006", label:"2005/2006", col:"class-photos", titleEn:"Class of 2006 · Grade 12 Science Portrait", titleId:"Angkatan 2005/2006 · Potret Kelas 12 IPA", colEn:"Class Photos", colId:"Foto Kelas" },
+    { year:"2006", label:"2005/2006", col:"graduation-memories", titleEn:"Graduation Night 2006 · Main Auditorium", titleId:"Malam Pelepasan 2006 · Auditorium Utama", colEn:"Graduation Memories", colId:"Kenangan Wisuda" },
+    { year:"2007", label:"2006/2007", col:"alumni-reunions", titleEn:"10-Year Alumni Gathering · Class of 2007", titleId:"Temu Kangen 10 Tahun · Angkatan 2006/2007", colEn:"Alumni Reunions", colId:"Reuni Alumni" }
+  ];
+
+  const ALBUM = {
+    titleEn: "The First Building, 1985",
+    titleId: "Gedung Pertama Sekolah, 1985",
+    metaEn: "Our History · The Beginning · 1985",
+    metaId: "Sejarah Kami · Awal Mula · 1985",
+    bodyEn: "Built with 12 classrooms and a central courtyard, the first BTB School building welcomed its pioneer students in July 1985.",
+    bodyId: "Dibangun dengan 12 ruang kelas dan halaman tengah, gedung pertama BTB School menyambut angkatan perintis pada Juli 1985.",
+    photos: [
+      { capEn:"1 / 3 · Front courtyard during the first semester.", capId:"1 / 3 · Halaman depan pada semester pertama." },
+      { capEn:"2 / 3 · Pioneer teachers and opening ceremony.", capId:"2 / 3 · Para guru perintis saat upacara pembukaan." },
+      { capEn:"3 / 3 · First school library corner.", capId:"3 / 3 · Sudut perpustakaan pertama sekolah." }
+    ]
+  };
+
+  function t(k){ return I18N[state.lang][k] || k; }
+  function esc(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+  function topBar(showBack){
+    return `
+      <div class="bg-[#00305E] text-white px-3 h-14 flex items-center justify-between gap-2 border-b border-white/15">
+        <div class="flex items-center gap-2 min-w-0">
+          ${showBack ? `
+            <button type="button" data-action="back" aria-label="${esc(t("back"))}"
+              class="touch-44 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-sm font-semibold flex items-center gap-1 cursor-pointer">
+              ← <span class="hidden sm:inline">${esc(t("back"))}</span>
+            </button>
+          ` : `
+            <div class="w-8 h-8 rounded-lg bg-white text-[#00305E] font-extrabold text-xs grid place-items-center shrink-0">BTB</div>
+          `}
+          <span class="font-bold text-base truncate">${esc(t("brand"))} · ${esc(t("galleryTag"))}</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" data-action="toggleLang" aria-label="Switch language EN / ID"
+            class="touch-44 px-3 rounded-full bg-[#001F3F] border border-white/25 text-xs font-bold text-[#F7F3EA] cursor-pointer">
+            ${state.lang === "en" ? "EN | id" : "en | ID"}
+          </button>
+          ${showBack ? `
+            <button type="button" data-action="goHome" aria-label="${esc(t("home"))}"
+              class="touch-44 px-2.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold cursor-pointer">
+              ${esc(t("home"))}
+            </button>
+          ` : ``}
+        </div>
+      </div>`;
+  }
+
+  function renderStateScreen(){
+    if (state.viewState === "loading"){
+      return `
+        ${topBar(state.screen !== "home")}
+        <div class="p-4 md:p-6 space-y-4">
+          <h1 class="text-xl font-extrabold text-[#00305E]">${esc(t("loadingTitle"))}</h1>
+          <p class="text-sm text-[#526179]">${esc(t("loadingDesc"))}</p>
+          <div class="grid ${state.viewport === "desktop" ? "grid-cols-2" : "grid-cols-1"} gap-3">
+            ${[1,2,3,4].map(() => `
+              <div class="bg-white border border-[#C8D8EA] rounded-xl p-4 space-y-2.5">
+                <div class="sk h-4 w-24 rounded-full"></div>
+                <div class="sk h-5 w-4/5 rounded"></div>
+                <div class="sk h-3.5 w-3/5 rounded"></div>
+              </div>
+            `).join("")}
+          </div>
+        </div>`;
+    }
+    if (state.viewState === "empty"){
+      return `
+        ${topBar(true)}
+        <div class="p-6 text-center max-w-md mx-auto my-8 space-y-3">
+          <div class="w-16 h-16 mx-auto rounded-full bg-white border border-[#C8D8EA] grid place-items-center text-2xl font-bold text-[#00305E]">0</div>
+          <h1 class="text-xl font-bold text-[#00305E]">${esc(t("emptyTitle"))}</h1>
+          <p class="text-sm text-[#24334A]">${esc(t("emptyDesc"))}</p>
+          <button type="button" data-action="clearFilters"
+            class="touch-44 w-full sm:w-auto px-6 rounded-xl bg-[#00305E] text-white font-semibold text-sm cursor-pointer">
+            ${esc(t("clearFilters"))}
+          </button>
+        </div>`;
+    }
+    if (state.viewState === "network"){
+      return `
+        ${topBar(state.screen !== "home")}
+        <div class="p-6 text-center max-w-md mx-auto my-8 space-y-3">
+          <div class="w-16 h-16 mx-auto rounded-full bg-[#FEE4E2] border border-[#B42318]/40 grid place-items-center text-2xl font-extrabold text-[#B42318]">!</div>
+          <h1 class="text-xl font-bold text-[#00305E]">${esc(t("netTitle"))}</h1>
+          <p class="text-sm text-[#24334A]">${esc(t("netDesc"))}</p>
+          <button type="button" data-action="retryDefault"
+            class="touch-44 w-full sm:w-auto px-6 rounded-xl bg-[#00305E] text-white font-semibold text-sm cursor-pointer">
+            ${esc(t("tryAgain"))}
+          </button>
+        </div>`;
+    }
+    if (state.viewState === "removed"){
+      return `
+        ${topBar(true)}
+        <div class="p-6 text-center max-w-md mx-auto my-8 space-y-3">
+          <div class="w-16 h-16 mx-auto rounded-full bg-white border border-[#C8D8EA] grid place-items-center text-xl font-bold text-[#B42318]">×</div>
+          <h1 class="text-xl font-bold text-[#00305E]">${esc(t("removedTitle"))}</h1>
+          <p class="text-sm text-[#24334A]">${esc(t("removedDesc"))}</p>
+          <button type="button" data-action="goHome"
+            class="touch-44 w-full sm:w-auto px-6 rounded-xl bg-[#00305E] text-white font-semibold text-sm cursor-pointer">
+            ${esc(t("backGallery"))}
+          </button>
+        </div>`;
+    }
+    // disabled (HP-05.5)
+    return `
+      ${topBar(false)}
+      <div class="p-6 text-center max-w-md mx-auto my-10 space-y-3">
+        <div class="w-16 h-16 mx-auto rounded-full bg-white border border-[#C8D8EA] grid place-items-center text-2xl font-bold text-[#00305E]">—</div>
+        <h1 class="text-xl font-bold text-[#00305E]">${esc(t("disabledTitle"))}</h1>
+        <p class="text-sm text-[#24334A]">${esc(t("disabledDesc"))}</p>
+        <div class="inline-block px-4 py-2 rounded-full bg-[#E6EEF7] text-[#00305E] text-xs font-semibold">
+          ${esc(t("campusNote"))}
+        </div>
+      </div>`;
+  }
+
+  function renderHome(){
+    const isDesktop = state.viewport === "desktop";
+    const cards = CATEGORIES.map(c => `
+      <button type="button" data-action="${c.id === "alumni-gallery" ? "goYears" : "goCategory"}"
+        class="touch-44 bg-white border border-[#C8D8EA] hover:border-[#00305E] rounded-xl p-4 text-left flex items-start justify-between gap-3 cursor-pointer transition">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-[#00305E] text-[#F2B04A] text-xs font-bold">${c.num}</span>
+            <span class="text-xs font-semibold text-[#526179]">${c.count} ${esc(t("collections"))}</span>
+          </div>
+          <h3 class="text-base font-bold text-[#00305E]">${esc(state.lang === "en" ? c.en : c.idName)}</h3>
+          <p class="text-xs text-[#24334A] leading-snug">${esc(state.lang === "en" ? c.descEn : c.descId)}</p>
+        </div>
+        <span class="text-lg font-bold text-[#00305E] shrink-0">→</span>
+      </button>
+    `).join("");
+
+    return `
+      ${topBar(false)}
+      <section class="bg-[#00305E] text-white p-5 ${isDesktop ? "px-8 py-7" : ""} space-y-3">
+        <p class="text-xs font-bold tracking-widest uppercase text-[#F2B04A]">${esc(t("school"))}</p>
+        <div class="${isDesktop ? "flex items-end justify-between gap-6" : "space-y-3"}">
+          <div class="space-y-1.5">
+            <h1 class="${isDesktop ? "text-4xl" : "text-3xl"} font-extrabold leading-tight">${esc(t("brand"))}</h1>
+            <p class="text-sm font-medium text-[#FFC46B]">${esc(t("motto"))}</p>
+            <p class="text-sm text-[#C9D8E8] max-w-xl">${esc(t("heroSub"))}</p>
+          </div>
+          <button type="button" data-action="goYears"
+            class="touch-44 ${isDesktop ? "px-6 shrink-0" : "w-full"} rounded-xl bg-[#F2B04A] text-[#001F3F] font-bold text-sm cursor-pointer">
+            ${esc(t("findYear"))}
+          </button>
+        </div>
+      </section>
+      <section class="p-4 ${isDesktop ? "p-8" : ""} space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-[#00305E]">${esc(t("explore"))}</h2>
+          <span class="text-xs font-medium text-[#526179]">${esc(t("colCount"))}</span>
+        </div>
+        <div class="grid ${isDesktop ? "grid-cols-2 gap-4" : "grid-cols-1 gap-3"}">
+          ${cards}
+        </div>
+      </section>`;
+  }
+
+  function renderCategory(){
+    const isDesktop = state.viewport === "desktop";
+    return `
+      ${topBar(true)}
+      <section class="p-4 ${isDesktop ? "p-8" : ""} space-y-4">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-[#526179]">01 · ${esc(state.lang === "en" ? "Our History" : "Sejarah Kami")}</p>
+          <h1 class="text-2xl font-extrabold text-[#00305E]">${esc(state.lang === "en" ? "Our History" : "Sejarah Kami")}</h1>
+          <p class="text-xs text-[#526179] mt-1">${esc(state.lang === "en" ? "Then & Now is scheduled for P1." : "Fitur Then & Now masuk tahap lanjutan P1.")}</p>
+        </div>
+        <div class="grid ${isDesktop ? "grid-cols-2 gap-4" : "grid-cols-1 gap-3"}">
+          ${HISTORY_COLS.map(c => `
+            <button type="button" data-action="goDetail"
+              class="touch-44 bg-white border border-[#C8D8EA] hover:border-[#00305E] rounded-xl p-4 text-left flex items-center justify-between gap-3 cursor-pointer">
+              <div class="space-y-1">
+                <h2 class="text-base font-bold text-[#00305E]">${esc(state.lang === "en" ? c.en : c.id)}</h2>
+                <p class="text-xs text-[#24334A]">${esc(state.lang === "en" ? c.descEn : c.descId)}</p>
+                <span class="inline-block text-[11px] font-semibold text-[#526179]">${c.count} entries</span>
+              </div>
+              <span class="text-lg font-bold text-[#00305E]">→</span>
+            </button>
+          `).join("")}
+        </div>
+      </section>`;
+  }
+
+  function renderYears(){
+    const isDesktop = state.viewport === "desktop";
+    const years = ["all", "2006", "2007"];
+    const filtered = YEAR_ITEMS.filter(it =>
+      (state.selectedYear === "all" || it.year === state.selectedYear) &&
+      (state.selectedCol === "all" || it.col === state.selectedCol)
+    );
+    return `
+      ${topBar(true)}
+      <section class="p-4 ${isDesktop ? "p-8" : ""} space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h1 class="text-2xl font-extrabold text-[#00305E]">${esc(t("findYear"))}</h1>
+          <button type="button" data-action="clearFilters" class="touch-44 px-3 rounded-lg border border-[#C8D8EA] bg-white text-xs font-semibold text-[#00305E] cursor-pointer">
+            ${esc(t("clearFilters"))}
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          ${years.map(y => `
+            <button type="button" data-action="pickYear" data-val="${y}"
+              class="touch-44 px-4 rounded-full text-xs font-bold cursor-pointer border ${state.selectedYear === y ? "bg-[#00305E] text-white border-[#00305E]" : "bg-white text-[#00305E] border-[#C8D8EA]"}">
+              ${y === "all" ? esc(t("allYears")) : (y === "2006" ? "2005/2006 (2006)" : "2006/2007 (2007)")}
+            </button>
+          `).join("")}
+        </div>
+        <div class="flex flex-wrap gap-2">
+          ${[
+            {id:"all", en:"All collections", idL:"Semua koleksi"},
+            {id:"class-photos", en:"Class Photos", idL:"Foto Kelas"},
+            {id:"graduation-memories", en:"Graduation Memories", idL:"Kenangan Wisuda"},
+            {id:"alumni-reunions", en:"Alumni Reunions", idL:"Reuni Alumni"}
+          ].map(c => `
+            <button type="button" data-action="pickCol" data-val="${c.id}"
+              class="touch-44 px-3.5 rounded-lg text-xs font-semibold cursor-pointer border ${state.selectedCol === c.id ? "bg-[#F2B04A] text-[#001F3F] border-[#F2B04A]" : "bg-white text-[#24334A] border-[#C8D8EA]"}">
+              ${esc(state.lang === "en" ? c.en : c.idL)}
+            </button>
+          `).join("")}
+        </div>
+        ${filtered.length === 0 ? `
+          <div class="bg-white border border-[#C8D8EA] rounded-xl p-6 text-center space-y-2">
+            <p class="font-bold text-[#00305E]">${esc(t("emptyTitle"))}</p>
+            <button type="button" data-action="clearFilters" class="touch-44 px-4 rounded-lg bg-[#00305E] text-white text-xs font-semibold cursor-pointer">${esc(t("clearFilters"))}</button>
+          </div>
+        ` : `
+          <div class="grid ${isDesktop ? "grid-cols-2 gap-4" : "grid-cols-1 gap-3"}">
+            ${filtered.map(it => `
+              <button type="button" data-action="goDetail"
+                class="touch-44 bg-white border border-[#C8D8EA] rounded-xl p-4 text-left space-y-1 cursor-pointer">
+                <span class="inline-block px-2 py-0.5 rounded bg-[#E8EFF7] text-[#00305E] text-[11px] font-bold">${it.label} · ${esc(state.lang === "en" ? it.colEn : it.colId)}</span>
+                <h2 class="text-sm font-bold text-[#00305E]">${esc(state.lang === "en" ? it.titleEn : it.titleId)}</h2>
+              </button>
+            `).join("")}
+          </div>
+        `}
+      </section>`;
+  }
+
+  function renderDetail(){
+    const isDesktop = state.viewport === "desktop";
+    const p = ALBUM.photos[state.photoIdx];
+    return `
+      ${topBar(true)}
+      <article class="p-4 ${isDesktop ? "p-8" : ""} space-y-4">
+        <div class="space-y-1">
+          <p class="text-xs font-bold uppercase tracking-wider text-[#526179]">${esc(state.lang === "en" ? ALBUM.metaEn : ALBUM.metaId)}</p>
+          <h1 class="text-2xl font-extrabold text-[#00305E]">${esc(state.lang === "en" ? ALBUM.titleEn : ALBUM.titleId)}</h1>
+        </div>
+        <div class="${isDesktop ? "grid grid-cols-2 gap-6 items-start" : "space-y-4"}">
+          <div class="space-y-3">
+            <div class="rounded-2xl bg-gradient-to-br from-[#0A4373] to-[#001F3F] text-white p-6 min-h-[220px] grid place-items-center text-center border border-[#C8D8EA]">
+              <div class="space-y-2">
+                <p class="text-xs uppercase tracking-widest text-[#F2B04A] font-bold">Placeholder Photo (D-04)</p>
+                <p class="text-sm font-medium text-[#F7F3EA]">${esc(state.lang === "en" ? p.capEn : p.capId)}</p>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" data-action="prevPhoto" ${state.photoIdx === 0 ? "disabled" : ""}
+                class="touch-44 px-4 rounded-xl border border-[#C8D8EA] bg-white text-xs font-bold text-[#00305E] disabled:opacity-40 cursor-pointer">
+                ← ${esc(t("prev"))}
+              </button>
+              <span class="text-xs font-semibold text-[#526179]">${esc(t("photoOf"))} ${state.photoIdx + 1} / ${ALBUM.photos.length}</span>
+              <button type="button" data-action="nextPhoto" ${state.photoIdx >= ALBUM.photos.length - 1 ? "disabled" : ""}
+                class="touch-44 px-4 rounded-xl bg-[#00305E] text-white text-xs font-bold disabled:opacity-40 cursor-pointer">
+                ${esc(t("next"))} →
+              </button>
+            </div>
+          </div>
+          <div class="bg-white border border-[#C8D8EA] rounded-xl p-4 space-y-2">
+            <h2 class="text-sm font-bold text-[#00305E]">${esc(state.lang === "en" ? "Story" : "Narasi")}</h2>
+            <p class="text-sm text-[#24334A] leading-relaxed">${esc(state.lang === "en" ? ALBUM.bodyEn : ALBUM.bodyId)}</p>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  function updateAnno(){
+    const map = {
+      default: {
+        home: "HP-01 (360 px) & HP-07 (960 px): 6 menu utama P0, tombol Find Your Year, serta pemilih bahasa EN | ID yang langsung mengubah label UI & isi konten.",
+        category: "HP-02: daftar koleksi editorial di bawah kategori terpilih (Our History). Then & Now ditandai P1.",
+        years: "HP-04: filter angkatan (2005/2006 -> year=2006) & koleksi. State filter dipertahankan saat kembali dari detail (AC-03.3).",
+        detail: "HP-03: album foto dengan tombol Previous/Next (disabled di ujung) dan teks narasi sesuai bahasa terpilih."
+      },
+      loading: "HP-05.1: 4 kartu skeleton + judul jelas, mematuhi prefers-reduced-motion.",
+      empty: "HP-05.2: pesan 'No items for this year' beserta tombol Clear filters (AC-03.4).",
+      network: "HP-05.3: pesan gangguan jaringan beserta tombol Try again (AC-05.5).",
+      removed: "HP-05.4: entri yang izin gallery-nya dicabut menampilkan status tidak tersedia + Back to gallery (AC-05.4).",
+      disabled: "HP-05.5: tampil bila seluruh Galeri HP dinonaktifkan (flag nonaktif), tanpa tombol buntu (AC-05.4)."
+    };
+    const msg = state.viewState === "default" ? map.default[state.screen] : map[state.viewState];
+    document.getElementById("annoBox").innerHTML = `<p class="text-white font-medium">${esc(msg)}</p>`;
+  }
+
+  function paint(){
+    const frame = document.getElementById("deviceFrame");
+    frame.style.width = state.viewport === "desktop" ? "960px" : "360px";
+    let html = "";
+    if (state.viewState !== "default") html = renderStateScreen();
+    else if (state.screen === "home") html = renderHome();
+    else if (state.screen === "category") html = renderCategory();
+    else if (state.screen === "years") html = renderYears();
+    else html = renderDetail();
+    frame.innerHTML = html;
+    document.getElementById("ctrlViewport").value = state.viewport;
+    document.getElementById("ctrlState").value = state.viewState;
+    document.getElementById("ctrlScreen").value = state.screen;
+    updateAnno();
+  }
+
+  document.getElementById("deviceFrame").addEventListener("click", (ev) => {
+    const el = ev.target.closest("[data-action]");
+    if (!el) return;
+    const a = el.dataset.action;
+    if (a === "toggleLang") state.lang = state.lang === "en" ? "id" : "en";
+    else if (a === "goHome") { state.viewState = "default"; state.screen = "home"; }
+    else if (a === "back") { state.viewState = "default"; state.screen = state.screen === "detail" ? "category" : "home"; }
+    else if (a === "goCategory") { state.viewState = "default"; state.screen = "category"; }
+    else if (a === "goYears") { state.viewState = "default"; state.screen = "years"; }
+    else if (a === "goDetail") { state.viewState = "default"; state.screen = "detail"; state.photoIdx = 0; }
+    else if (a === "pickYear") { state.selectedYear = el.dataset.val; }
+    else if (a === "pickCol") { state.selectedCol = el.dataset.val; }
+    else if (a === "clearFilters") { state.viewState = "default"; state.screen = "years"; state.selectedYear = "all"; state.selectedCol = "all"; }
+    else if (a === "retryDefault") { state.viewState = "default"; }
+    else if (a === "prevPhoto" && state.photoIdx > 0) state.photoIdx--;
+    else if (a === "nextPhoto" && state.photoIdx < ALBUM.photos.length - 1) state.photoIdx++;
+    paint();
+  });
+
+  document.getElementById("ctrlViewport").addEventListener("change", (e) => { state.viewport = e.target.value; paint(); });
+  document.getElementById("ctrlState").addEventListener("change", (e) => { state.viewState = e.target.value; paint(); });
+  document.getElementById("ctrlScreen").addEventListener("change", (e) => { state.viewState = "default"; state.screen = e.target.value; paint(); });
+  document.getElementById("ctrlReset").addEventListener("click", () => {
+    state.viewState = "default"; state.screen = "home"; state.selectedYear = "2006"; state.selectedCol = "all";
+    paint();
+  });
+
+  paint();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+/*
+ * Token visual Standing TV.
+ * Sumber: Penpot "V1" halaman 01 Standing TV (gaya editorial krem hangat).
+ * Catatan: docs/design/DESIGN.md v1.1 masih mencatat tema full navy dan belum
+ * diselaraskan, jadi seluruh nilai warna dikumpulkan di sini agar mudah ditukar
+ * setelah Shoko memperbarui dokumennya.
+ */
+@theme {
+  --color-canvas: #fbf7ee;
+  --color-canvas-edge: #f2ebdb;
+  --color-navy: #00305e;
+  --color-navy-deep: #001c3a;
+  --color-navy-soft: #0a4373;
+  --color-ink: #1b2a3a;
+  --color-ink-muted: #4a5b6d;
+  --color-gold: #f2b04a;
+  --color-gold-ink: #8a6522;
+  --color-line: #e3d8c1;
+  --color-card: #ffffff;
+
+  --font-display: var(--font-dm-serif), Georgia, serif;
+  --font-sans: var(--font-jakarta), "Segoe UI", system-ui, sans-serif;
+  --font-script: var(--font-dancing), cursive;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
+}
+
+/* Target sentuh Standing TV: minimal 96 px (DESIGN.md §2). */
+:where(button, a)[data-kiosk-control="true"] {
+  min-block-size: clamp(4.5rem, 7.6vh, 6.5rem);
+}
+
+/* Cincin fokus harus terlihat dari jarak berdiri. */
+:where(button, a):focus-visible {
+  outline: 4px solid var(--color-navy);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}

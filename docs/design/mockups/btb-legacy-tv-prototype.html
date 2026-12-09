@@ -1,0 +1,944 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BTB Legacy · Standing TV Prototype (EN/ID)</title>
+<style>
+  :root{
+    /* ===== Token warna (navy penuh, elegan) ===== */
+    --navy-bg:#00305E;          /* latar utama TV, sesuai keputusan user */
+    --navy-deep:#001F3F;        /* header / panel lebih dalam */
+    --navy-card:#0A4373;        /* kartu sedikit lebih terang dari latar */
+    --navy-card-2:#12558F;      /* kartu saat hover/aktif */
+    --navy-line:rgba(255,255,255,.16);
+    --cream:#F7F3EA;
+    --text:#FFFFFF;
+    --text-muted:#C9D8E8;       /* kontras 9:1 di atas navy */
+    --gold:#F2B04A;             /* aksen hangat, kontras 7:1 */
+    --gold-soft:#FFC46B;
+    --success:#5FD3A0;
+    --danger:#FF9C8A;
+    --focus:#FFD79A;
+
+    /* ===== Spacing, radius, ukuran ===== */
+    --s1:8px; --s2:16px; --s3:24px; --s4:32px; --s5:48px; --s6:64px;
+    --r-sm:12px; --r-md:22px; --r-lg:30px; --r-pill:999px;
+    --touch:104px;              /* target sentuh TV >=96px */
+    --font: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#111a24;color:var(--text);font-family:var(--font)}
+  body{padding:24px 24px 64px;display:flex;flex-direction:column;align-items:center;gap:24px}
+
+  /* ===== Bar kontrol review (BUKAN bagian desain TV) ===== */
+  .review-bar{
+    width:100%;max-width:1180px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;
+    background:#1b2836;border:1px solid #2b3d52;border-radius:14px;padding:12px 16px;font-size:14px;color:#dbe6f2;
+  }
+  .review-bar strong{color:#ffd79a;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+  .review-bar label{display:flex;gap:8px;align-items:center}
+  .review-bar select,.review-bar button{
+    font:inherit;color:#0b1a29;background:#cfe0f2;border:0;border-radius:8px;padding:7px 10px;cursor:pointer;
+  }
+  .review-bar button{background:#ffd79a}
+  .review-bar .readout{margin-left:auto;font-variant-numeric:tabular-nums;color:#9fb6cd}
+
+  /* ===== Bingkai perangkat 1080x1920 ===== */
+  .stage{display:flex;justify-content:center;width:100%}
+  .device{
+    width:1080px;height:1920px;transform-origin:top center;
+    background:var(--navy-bg);border-radius:44px;overflow:hidden;
+    box-shadow:0 40px 120px rgba(0,0,0,.55), 0 0 0 10px #0b1520, 0 0 0 12px #2b3d52;
+  }
+  .screen{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:var(--navy-bg);overflow:hidden}
+  .screen:focus{outline:none}
+
+  /* ===== Header TV ===== */
+  .tv-head{
+    flex:0 0 150px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 var(--s6);background:var(--navy-deep);border-bottom:1px solid var(--navy-line);
+  }
+  .brand{display:flex;align-items:center;gap:24px}
+  .logo{
+    width:84px;height:84px;border-radius:50%;background:var(--gold);color:var(--navy-deep);
+    display:grid;place-items:center;font-weight:800;font-size:26px;letter-spacing:.02em;
+  }
+  .brand-name{margin:0;font-size:30px;font-weight:700;color:var(--cream)}
+  .brand-sub{margin:6px 0 0;font-size:22px;color:var(--text-muted)}
+  .lang-status{
+    margin:0;padding:12px 24px;border:1px solid var(--navy-line);border-radius:var(--r-pill);
+    font-size:22px;color:var(--cream);background:rgba(255,255,255,.06);
+  }
+
+  /* ===== Isi layar ===== */
+  .tv-main{flex:1 1 auto;padding:var(--s5) var(--s6) var(--s4);overflow:auto;scrollbar-width:none}
+  .tv-main::-webkit-scrollbar{display:none}
+  .page-title{margin:0 0 8px;font-size:66px;line-height:1.06;font-weight:800;color:var(--text);letter-spacing:-.01em}
+  .page-sub{margin:0 0 var(--s4);font-size:28px;line-height:1.4;color:var(--text-muted);max-width:900px}
+  .eyebrow{margin:0 0 12px;font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
+
+  /* Hero Home */
+  .hero{display:flex;flex-direction:column;justify-content:flex-end;min-height:434px;gap:16px}
+  .hero .page-title{font-size:78px}
+  .grid-menu{display:grid;grid-template-columns:1fr 1fr;gap:var(--s3);margin-top:var(--s3)}
+  .card{
+    display:flex;flex-direction:column;justify-content:space-between;gap:var(--s2);
+    min-height:300px;padding:var(--s4);border-radius:var(--r-md);
+    background:var(--navy-card);border:1px solid var(--navy-line);color:var(--text);
+    text-align:left;font:inherit;cursor:pointer;transition:background .15s ease,transform .15s ease,border-color .15s ease;
+  }
+  .card:hover,.card:focus-visible{background:var(--navy-card-2);border-color:var(--gold);transform:translateY(-3px)}
+  .card-ico{width:64px;height:64px;color:var(--gold)}
+  .card-title{margin:0;font-size:36px;line-height:1.15;font-weight:700;color:var(--cream)}
+  .card-meta{margin:10px 0 0;font-size:22px;color:var(--text-muted)}
+
+  /* Daftar baris (koleksi / entri) */
+  .rows{display:flex;flex-direction:column;gap:var(--s2)}
+  .row{
+    display:flex;align-items:center;justify-content:space-between;gap:var(--s3);
+    min-height:150px;padding:var(--s3) var(--s4);border-radius:var(--r-md);
+    background:var(--navy-card);border:1px solid var(--navy-line);color:var(--text);
+    font:inherit;text-align:left;cursor:pointer;transition:background .15s ease,border-color .15s ease;
+  }
+  .row:hover,.row:focus-visible{background:var(--navy-card-2);border-color:var(--gold)}
+  .row-title{margin:0;font-size:32px;font-weight:700;color:var(--cream);line-height:1.2}
+  .row-sub{margin:8px 0 0;font-size:22px;color:var(--text-muted)}
+  .row-chev{font-size:40px;color:var(--gold);flex:0 0 auto}
+  .chip{
+    display:inline-flex;align-items:center;gap:10px;padding:8px 18px;border-radius:var(--r-pill);
+    background:rgba(242,176,74,.16);color:var(--gold-soft);font-size:20px;font-weight:600;
+    border:1px solid rgba(242,176,74,.4);
+  }
+  .chip-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+
+  /* Detail / album */
+  .photo-wrap{position:relative;border-radius:var(--r-lg);overflow:hidden;border:1px solid var(--navy-line);height:620px}
+  .photo{
+    width:100%;height:100%;display:grid;place-items:center;text-align:center;padding:var(--s4);
+    background:linear-gradient(150deg,#0d4a7e,#083861 45%,#052a49);
+  }
+  .photo p{margin:0;font-size:24px;color:rgba(247,243,234,.82);max-width:620px;line-height:1.5}
+  .photo .ph-year{display:block;font-size:56px;font-weight:800;color:var(--gold);margin-bottom:12px}
+  .caption{margin:var(--s3) 0 0;font-size:26px;line-height:1.45;color:var(--text-muted)}
+  .album-bar{display:flex;align-items:center;gap:var(--s3);margin-top:var(--s3)}
+  .btn-album{
+    flex:1 1 0;min-height:112px;min-width:300px;border-radius:var(--r-md);
+    background:var(--navy-card);border:1px solid var(--navy-line);color:var(--cream);
+    font:inherit;font-size:30px;font-weight:700;cursor:pointer;
+  }
+  .btn-album:hover:not(:disabled),.btn-album:focus-visible:not(:disabled){background:var(--navy-card-2);border-color:var(--gold)}
+  .btn-album:disabled{opacity:.42;cursor:not-allowed}
+  .counter{font-size:24px;color:var(--text-muted);font-variant-numeric:tabular-nums;flex:0 0 auto}
+
+  /* Tahun */
+  .decades{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:var(--s4)}
+  .decade{
+    min-height:var(--touch);padding:0 30px;border-radius:var(--r-pill);font:inherit;font-size:28px;font-weight:700;
+    background:var(--navy-card);border:1px solid var(--navy-line);color:var(--cream);cursor:pointer;
+  }
+  .decade[aria-pressed="true"]{background:var(--gold);color:var(--navy-deep);border-color:var(--gold)}
+  .year-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s2)}
+  .year-btn{
+    min-height:116px;border-radius:var(--r-md);background:var(--navy-card);border:1px solid var(--navy-line);
+    color:var(--cream);font:inherit;font-size:32px;font-weight:700;cursor:pointer;
+  }
+  .year-btn:hover,.year-btn:focus-visible{background:var(--navy-card-2);border-color:var(--gold)}
+  .year-btn small{display:block;font-size:20px;font-weight:500;color:var(--text-muted);margin-top:6px}
+
+  /* ===== Navbar bawah (semua kontrol di 2/3 bawah layar) ===== */
+  .tv-nav{
+    flex:0 0 196px;display:flex;gap:16px;align-items:center;
+    padding:0 var(--s4);background:var(--navy-deep);border-top:1px solid var(--navy-line);
+  }
+  .nav-btn{
+    flex:1 1 0;min-height:148px;border-radius:var(--r-md);background:transparent;border:1px solid var(--navy-line);
+    color:var(--cream);font:inherit;font-size:24px;line-height:1.2;font-weight:600;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px 8px;
+  }
+  .nav-btn svg{width:40px;height:40px;color:var(--gold)}
+  .nav-btn:hover:not(:disabled),.nav-btn:focus-visible:not(:disabled){background:rgba(255,255,255,.08);border-color:var(--gold)}
+  .nav-btn:disabled{opacity:.4;cursor:not-allowed}
+  .nav-btn .cap{display:block;font-size:17px;font-weight:500;color:var(--text-muted);letter-spacing:.1em;text-transform:uppercase}
+
+  /* ===== Idle slideshow ===== */
+  .idle{position:absolute;inset:0;display:flex;flex-direction:column;background:linear-gradient(170deg,#00305E 0%,#002a52 55%,#001F3F 100%)}
+  .idle-top{padding:var(--s6) var(--s6) 0;display:flex;align-items:center;gap:20px}
+  .idle-slide{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center;padding:0 var(--s6)}
+  .idle-slide h1{margin:0 0 20px;font-size:82px;line-height:1.05;font-weight:800;color:var(--cream)}
+  .idle-slide p{margin:0;font-size:30px;line-height:1.45;color:var(--text-muted);max-width:860px}
+  .idle-photo{margin:var(--s5) 0 0;height:560px;border-radius:var(--r-lg);border:1px solid var(--navy-line);
+    background:linear-gradient(150deg,#0d4a7e,#083861 45%,#052a49);display:grid;place-items:center}
+  .idle-photo span{font-size:24px;color:rgba(247,243,234,.8)}
+  .idle-foot{
+    flex:0 0 340px;display:flex;align-items:center;justify-content:space-between;gap:var(--s4);
+    padding:0 var(--s6);border-top:1px solid var(--navy-line);background:rgba(0,31,63,.72);
+  }
+  .idle-touch{display:flex;align-items:center;gap:20px;font-size:34px;font-weight:700;color:var(--cream)}
+  .pulse{width:28px;height:28px;border-radius:50%;background:var(--gold);animation:pulse 2s ease-in-out infinite}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.55}}
+  .idle-qr{display:flex;align-items:center;gap:18px}
+  .idle-qr p{margin:0;font-size:22px;color:var(--text-muted);max-width:230px;line-height:1.35}
+  .dots{display:flex;gap:10px;margin-top:var(--s2)}
+  .dot{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.28)}
+  .dot.on{background:var(--gold)}
+
+  /* ===== Overlay: QR & dialog ===== */
+  .scrim{position:absolute;inset:0;background:rgba(0,18,38,.82);display:flex;align-items:flex-end;justify-content:center;padding:var(--s5)}
+  .scrim.center{align-items:center}
+  .sheet{
+    width:100%;max-width:940px;background:var(--navy-card);border:1px solid var(--navy-line);
+    border-radius:var(--r-lg);padding:var(--s5);display:flex;gap:var(--s5);align-items:center;
+  }
+  .sheet h2{margin:0 0 12px;font-size:44px;color:var(--cream);line-height:1.15}
+  .sheet p{margin:0;font-size:24px;line-height:1.45;color:var(--text-muted)}
+  .sheet .url{margin-top:16px;font-family:ui-monospace,Consolas,monospace;font-size:20px;color:var(--gold-soft);word-break:break-all}
+  .dialog{
+    width:100%;max-width:880px;background:var(--navy-card);border:1px solid var(--navy-line);
+    border-radius:var(--r-lg);padding:var(--s5);text-align:center;
+  }
+  .dialog h2{margin:0 0 16px;font-size:52px;color:var(--cream)}
+  .dialog p{margin:0 0 var(--s3);font-size:26px;line-height:1.45;color:var(--text-muted)}
+  .dialog .count{font-size:88px;font-weight:800;color:var(--gold);line-height:1;margin:var(--s2) 0}
+  .dialog-actions{display:flex;gap:var(--s2);margin-top:var(--s4)}
+  .btn{
+    flex:1 1 0;min-height:112px;border-radius:var(--r-md);border:1px solid var(--navy-line);
+    background:var(--navy-card-2);color:var(--cream);font:inherit;font-size:28px;font-weight:700;cursor:pointer;
+  }
+  .btn.primary{background:var(--gold);color:var(--navy-deep);border-color:var(--gold)}
+  .btn:hover,.btn:focus-visible{filter:brightness(1.08)}
+  .close-x{
+    position:absolute;top:36px;right:40px;width:var(--touch);height:var(--touch);border-radius:50%;
+    background:rgba(255,255,255,.1);border:1px solid var(--navy-line);color:var(--cream);font-size:40px;cursor:pointer;
+  }
+
+  /* Status & state */
+  .state-panel{
+    display:flex;flex-direction:column;align-items:flex-start;gap:var(--s3);
+    background:var(--navy-card);border:1px solid var(--navy-line);border-radius:var(--r-lg);padding:var(--s5);
+  }
+  .state-panel h2{margin:0;font-size:42px;color:var(--cream)}
+  .state-panel p{margin:0;font-size:26px;line-height:1.5;color:var(--text-muted);max-width:760px}
+  .tag-err{border-color:rgba(255,156,138,.5);background:rgba(255,156,138,.12)}
+  .tag-err h2{color:#FFD3C9}
+  .skeleton{display:flex;flex-direction:column;gap:var(--s3)}
+  .sk{height:150px;border-radius:var(--r-md);background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,.14),rgba(255,255,255,.06));background-size:200% 100%;animation:sk 1.4s linear infinite}
+  @keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+  @media (prefers-reduced-motion: reduce){ .sk,.pulse{animation:none} *{transition:none!important} }
+
+  :focus-visible{outline:7px solid var(--focus);outline-offset:5px;border-radius:8px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ===== Catatan anotasi (di luar perangkat) ===== */
+  .notes{width:100%;max-width:1180px;color:#cfe0f2;font-size:15px;line-height:1.6}
+  .notes h2{font-size:20px;color:#ffd79a;margin:0 0 10px}
+  .notes h3{font-size:16px;color:#fff;margin:24px 0 6px}
+  .notes ul{margin:6px 0 0;padding-left:20px}
+  .notes code{background:#1b2836;padding:2px 6px;border-radius:6px;font-size:13px}
+  .notes .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px 32px}
+  @media (max-width:760px){ .notes .grid2{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+
+<div class="review-bar" role="region" aria-label="Kontrol review, bukan bagian desain">
+  <strong>Kontrol review</strong>
+  <label>State
+    <select id="forceState">
+      <option value="default">default</option>
+      <option value="loading">loading</option>
+      <option value="empty">empty</option>
+      <option value="media">error media</option>
+      <option value="revoked">revoked (≤60 s)</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="fastIdle" /> Idle cepat (10 dtk)</label>
+  <button id="resetDemo" type="button">Reset demo</button>
+  <span class="readout" id="idleReadout">Idle: 60 dtk · EN</span>
+</div>
+
+<div class="stage">
+  <div class="device">
+    <div class="screen" id="screen" tabindex="0" aria-label="Layar Standing TV BTB Legacy"></div>
+  </div>
+</div>
+
+<section class="notes">
+  <h2>Anotasi prototype · BTB Legacy Standing TV</h2>
+  <p>Prototype ini menggantikan 14 layar statis Penpot untuk satu alur utama yang bisa dicoba langsung. Data sintetis, logo masih placeholder (D-04).</p>
+
+  <h3>Alur yang bisa dicoba</h3>
+  <ul>
+    <li>Sentuh layar idle (atau tunggu 8 detik per slide) → <strong>Home</strong> 6 menu.</li>
+    <li>Tap kartu kategori → daftar koleksi → daftar entri → <strong>detail album</strong> dengan Previous / Next.</li>
+    <li><strong>On your phone</strong> membuka lembar QR kontekstual sesuai halaman aktif.</li>
+    <li><strong>Find Your Year</strong> → chip dekade → halaman angkatan berisi entri lintas kategori.</li>
+    <li><strong>Language</strong> mengganti seluruh label UI <em>dan</em> isi konten EN ↔ ID tanpa kehilangan halaman.</li>
+    <li>Diam 60 detik → dialog <em>Still exploring?</em> dengan hitung mundur 10 detik → kembali ke idle, bahasa reset ke EN. Pakai kontrol review "Idle cepat" untuk mencoba tanpa menunggu.</li>
+  </ul>
+
+  <h3>Pemenuhan acceptance criteria</h3>
+  <div class="grid2">
+    <div><strong>AC-01.1–01.2</strong> idle: pembuka merek, slide 8 detik, panel "Touch the screen to explore", QR Home, sentuhan → Home ≤1 detik.</div>
+    <div><strong>AC-02.1</strong> 6 kartu kategori sesuai katalog, seluruh kontrol di 2/3 bawah (y ≥ 640), target ≥96 px, navbar Back/Home/Find Your Year/On your phone.</div>
+    <div><strong>AC-02.2</strong> album Previous/Next 300×112, nomor foto + caption.</div>
+    <div><strong>AC-02.3</strong> idle 60 detik + hitung mundur 10 detik, reset bahasa/filter/riwayat.</div>
+    <div><strong>AC-02.4</strong> state kosong per koleksi dengan tombol kembali aktif.</div>
+    <div><strong>AC-02.5 / AC-08.5</strong> panel "Media unavailable" + Try again, dan layar "no longer available" (revoke ≤60 detik).</div>
+    <div><strong>AC-03.1–03.4</strong> hanya angkatan berisi entri yang ditawarkan, "No items for this year" + Clear filters.</div>
+    <div><strong>AC-04.1–04.2</strong> ganti bahasa mengubah label + konten; bahasa reset ke EN setelah idle.</div>
+    <div><strong>AC-05.1–05.2</strong> QR mengikuti halaman; entri tanpa izin <code>gallery</code> mengarah ke koleksi induknya.</div>
+    <div><strong>BR-02</strong> semua field konten punya versi EN dan ID; CMS wajib dua-duanya (lihat catatan CMS).</div>
+  </div>
+
+  <h3>Catatan untuk Mai (implementasi)</h3>
+  <ul>
+    <li>Token warna/tipografi ada di <code>docs/design/DESIGN.md</code>; prototype memakai nilai yang sama lewat CSS variable.</li>
+    <li>Ganti bahasa tanpa reload: satu state bahasa di root halaman (`lang`), label UI dan field konten ikut berganti. Jangan simpan bahasa TV ke storage (tidak ada cookie/localStorage di kiosk).</li>
+    <li>Timer idle harus di-reset oleh <em>setiap</em> interaksi (tap, swipe, ganti bahasa, filter) dan berhenti saat overlay dialog tampil.</li>
+    <li>Album memakai tombol Previous/Next sebagai jalur utama; gestur swipe boleh ditambah sebagai akses cepat.</li>
+    <li>QR hanya dirender bila flag galeri aktif dan ada entri berizin <code>gallery</code>; kalau tidak, tombol "On your phone" dinonaktifkan dengan alasan singkat.</li>
+  </ul>
+
+  <h3>Pertanyaan terbuka</h3>
+  <ul>
+    <li>D-04: logo resmi BTB dan paket konten pilot. Semua foto di prototype ini placeholder.</li>
+    <li>Prototype ini HTML mandiri. Kanvas Penpot belum diperbarui karena koneksi Penpot belum aktif.</li>
+  </ul>
+</section>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ====================== Teks UI (dwibahasa) ====================== */
+  const UI = {
+    en: {
+      lang:"English", switchTo:"Bahasa Indonesia", langCap:"Language",
+      brand:"Bina Tunas Bangsa School", legacy:"BTB Legacy · School Archive",
+      back:"Back", home:"Home", findYear:"Find Your Year", phone:"On your phone",
+      touch:"Touch the screen to explore", welcome:"Welcome back to BTB",
+      welcomeSub:"Six ways to walk through our history. Tap any card to begin.",
+      collections:"collections", items:"items", photos:"photos",
+      loading:"Loading archive…",
+      noItems:"Nothing here yet",
+      noItemsBody:"This collection has no published items yet. Try another collection, or go back to Home.",
+      backHome:"Back to Home",
+      prev:"Previous", next:"Next", photoOf:"Photo", of:"of",
+      scanTitle:"Continue on your phone", scanBody:"Scan this QR with your phone camera to open the same page in the online gallery.",
+      scanFallback:"This item is not published in the mobile gallery, so the QR opens its parent collection.",
+      scanOff:"The mobile gallery is switched off right now, so no QR is shown.",
+      close:"Close", mediaUnavailable:"Media unavailable",
+      mediaBody:"This photo did not load. The title and caption are still available.",
+      tryAgain:"Try again",
+      stillTitle:"Still exploring?", stillBody:"The screen goes back to the slideshow in",
+      seconds:"seconds", keepGoing:"Keep exploring", idleNow:"Back to slideshow",
+      goneTitle:"This item is no longer available",
+      goneBody:"The school withdrew permission to show this item. The screen clears within 60 seconds and returns to Home.",
+      years:"Find your graduation year", yearsSub:"Only years that already have published items are shown.",
+      allYears:"All years", clearFilters:"Clear filters",
+      yearEmpty:"No items for this year", yearEmptyBody:"This year has no published items yet. Choose another year or clear the filter.",
+      from:"from", slideNote:"School archive slideshow"
+    },
+    id: {
+      lang:"Bahasa Indonesia", switchTo:"English", langCap:"Bahasa",
+      brand:"Bina Tunas Bangsa School", legacy:"BTB Legacy · Arsip Sekolah",
+      back:"Kembali", home:"Beranda", findYear:"Cari Angkatan", phone:"Buka di HP",
+      touch:"Sentuh layar untuk mulai", welcome:"Selamat datang kembali di BTB",
+      welcomeSub:"Enam cara menelusuri sejarah kami. Sentuh kartu mana pun untuk mulai.",
+      collections:"koleksi", items:"entri", photos:"foto",
+      loading:"Memuat arsip…",
+      noItems:"Belum ada isi di sini",
+      noItemsBody:"Koleksi ini belum punya entri tayang. Coba koleksi lain, atau kembali ke Beranda.",
+      backHome:"Kembali ke Beranda",
+      prev:"Sebelumnya", next:"Berikutnya", photoOf:"Foto", of:"dari",
+      scanTitle:"Lanjutkan di HP", scanBody:"Pindai QR ini dengan kamera HP untuk membuka halaman yang sama di galeri online.",
+      scanFallback:"Entri ini belum tayang di galeri HP, jadi QR membuka koleksi induknya.",
+      scanOff:"Galeri HP sedang dimatikan, jadi QR tidak ditampilkan.",
+      close:"Tutup", mediaUnavailable:"Media tidak tersedia",
+      mediaBody:"Foto ini gagal dimuat. Judul dan keterangan tetap bisa dibaca.",
+      tryAgain:"Coba lagi",
+      stillTitle:"Masih menjelajah?", stillBody:"Layar kembali ke slideshow dalam",
+      seconds:"detik", keepGoing:"Lanjut menjelajah", idleNow:"Kembali ke slideshow",
+      goneTitle:"Entri ini sudah tidak tersedia",
+      goneBody:"Sekolah mencabut izin tayang entri ini. Layar dibersihkan dalam 60 detik dan kembali ke Beranda.",
+      years:"Cari tahun kelulusanmu", yearsSub:"Hanya tahun yang sudah punya entri tayang yang ditampilkan.",
+      allYears:"Semua tahun", clearFilters:"Hapus filter",
+      yearEmpty:"Belum ada isi untuk tahun ini", yearEmptyBody:"Tahun ini belum punya entri tayang. Pilih tahun lain atau hapus filter.",
+      from:"dari", slideNote:"Slideshow arsip sekolah"
+    }
+  };
+
+  /* ====================== Katalog & konten (sintetis) ====================== */
+  const DATA = [
+    { id:"our-history", en:"Our History", idn:"Sejarah Kami", icon:"clock",
+      cols:[
+        { id:"the-beginning", en:"The Beginning", idn:"Awal Mula", entries:[
+          { year:1998, label:"1998", photos:2, gallery:true,
+            en:{title:"A classroom of twelve", summary:"How BTB School opened its doors with one room and twelve students.", caption:"The first classroom in 1998, borrowed from a community hall (synthetic photo)."},
+            idn:{title:"Satu kelas berisi dua belas siswa", summary:"Awal BTB School: satu ruang kelas dan dua belas siswa pertama.", caption:"Kelas pertama tahun 1998, meminjam aula komunitas (foto sintetis)."} },
+          { year:2003, label:"2003", photos:3, gallery:true, idle:true,
+            en:{title:"The first graduating class", summary:"Twenty-two students became the school's first alumni.", caption:"Graduation day 2003 in the school courtyard (synthetic photo)."},
+            idn:{title:"Angkatan pertama lulus", summary:"Dua puluh dua siswa menjadi alumni pertama sekolah.", caption:"Hari kelulusan 2003 di halaman sekolah (foto sintetis)."} }
+        ]},
+        { id:"school-timeline", en:"School Timeline", idn:"Linimasa Sekolah", timeline:true, entries:[
+          { year:1998, label:"1998", photos:2, gallery:true,
+            en:{title:"BTB School opened", summary:"One classroom, twelve students, three teachers.", caption:"Early years of the school (synthetic photo)."},
+            idn:{title:"BTB School dibuka", summary:"Satu kelas, dua belas siswa, tiga guru.", caption:"Tahun-tahun awal sekolah (foto sintetis)."} },
+          { year:2009, label:"2009", photos:2, gallery:true,
+            en:{title:"The new campus", summary:"Primary and secondary moved to one shared campus.", caption:"The new campus building in 2009 (synthetic photo)."},
+            idn:{title:"Kampus baru", summary:"Jenjang dasar dan menengah pindah ke satu kampus.", caption:"Gedung kampus baru tahun 2009 (foto sintetis)."} },
+          { year:2015, label:"2015", photos:3, gallery:true,
+            en:{title:"First international competition", summary:"A student team represented the school abroad for the first time.", caption:"The team before departure in 2015 (synthetic photo)."},
+            idn:{title:"Kompetisi internasional pertama", summary:"Tim siswa mewakili sekolah ke luar negeri untuk pertama kalinya.", caption:"Tim sebelum berangkat tahun 2015 (foto sintetis)."} }
+        ]},
+        { id:"our-campuses", en:"Our Campuses", idn:"Kampus Kami", entries:[] },
+        { id:"milestones", en:"Milestones", idn:"Tonggak Penting", entries:[] }
+      ]},
+    { id:"alumni-gallery", en:"Alumni Gallery", idn:"Galeri Alumni", icon:"people",
+      cols:[
+        { id:"class-photos", en:"Class Photos", idn:"Foto Kelas", entries:[
+          { year:2006, label:"2005/2006", photos:4, gallery:true, idle:true,
+            en:{title:"Class of 2005/2006", summary:"Twenty-eight faces from the first senior cohort.", caption:"Class photo taken in the school hall (synthetic photo)."},
+            idn:{title:"Angkatan 2005/2006", summary:"Dua puluh delapan wajah dari angkatan atas pertama.", caption:"Foto kelas di aula sekolah (foto sintetis)."} },
+          { year:2011, label:"2010/2011", photos:3, gallery:true,
+            en:{title:"Class of 2010/2011", summary:"The year the school choir started touring.", caption:"Class photo on the front steps (synthetic photo)."},
+            idn:{title:"Angkatan 2010/2011", summary:"Tahun ketika paduan suara sekolah mulai tampil keliling.", caption:"Foto kelas di tangga depan (foto sintetis)."} }
+        ]},
+        { id:"graduation-memories", en:"Graduation Memories", idn:"Kenangan Kelulusan", entries:[
+          { year:2017, label:"2016/2017", photos:3, gallery:true,
+            en:{title:"Graduation day 2017", summary:"Caps in the air, and a very loud countdown.", caption:"The last countdown before the caps went up (synthetic photo)."},
+            idn:{title:"Hari kelulusan 2017", summary:"Toga dilempar, hitung mundur paling ramai.", caption:"Hitung mundur terakhir sebelum toga dilempar (foto sintetis)."} }
+        ]},
+        { id:"alumni-reunions", en:"Alumni Reunions", idn:"Reuni Alumni", entries:[] }
+      ]},
+    { id:"memories", en:"Memories Through the Years", idn:"Kenangan Sepanjang Tahun", icon:"camera",
+      cols:[
+        { id:"school-life", en:"School Life", idn:"Kehidupan Sekolah", entries:[
+          { year:2004, label:"2004", photos:3, gallery:true,
+            en:{title:"Morning assembly", summary:"Every Monday, rain or shine, on the same courtyard.", caption:"Monday assembly in 2004 (synthetic photo)."},
+            idn:{title:"Upacara pagi", summary:"Setiap Senin, hujan atau panas, di halaman yang sama.", caption:"Upacara Senin tahun 2004 (foto sintetis)."} },
+          { year:2016, label:"2016", photos:2, gallery:true,
+            en:{title:"Science fair in the corridor", summary:"Volcanoes, robots, and one very patient teacher.", caption:"Science fair displays along the corridor (synthetic photo)."},
+            idn:{title:"Pameran sains di koridor", summary:"Gunung berapi, robot, dan satu guru yang sangat sabar.", caption:"Pameran sains di sepanjang koridor (foto sintetis)."} }
+        ]},
+        { id:"field-trips", en:"Field Trips & Excursions", idn:"Kunjungan & Perjalanan", entries:[] },
+        { id:"sports", en:"Sports & Competitions", idn:"Olahraga & Kompetisi", entries:[] },
+        { id:"arts", en:"Arts & Performances", idn:"Seni & Pertunjukan", entries:[] },
+        { id:"events", en:"School Events & Celebrations", idn:"Acara & Perayaan Sekolah", entries:[] },
+        { id:"graduation-day", en:"Graduation Day", idn:"Hari Kelulusan", entries:[] }
+      ]},
+    { id:"alumni-stories", en:"Alumni Stories", idn:"Kisah Alumni", icon:"book",
+      cols:[
+        { id:"where-are-they-now", en:"Where Are They Now?", idn:"Di Mana Mereka Sekarang?", entries:[
+          { year:2011, label:"Class of 2011", photos:2, gallery:true,
+            en:{title:"From the art room to a design studio", summary:"A 2011 alumna now designs public spaces in Bandung.", caption:"Sketchbooks kept from school years (synthetic photo)."},
+            idn:{title:"Dari ruang seni ke studio desain", summary:"Alumni 2011 kini merancang ruang publik di Bandung.", caption:"Buku sketsa yang disimpan sejak sekolah (foto sintetis)."} },
+          { year:2004, label:"Class of 2004", photos:2, gallery:true,
+            en:{title:"A doctor comes back to teach", summary:"One of the first alumni now mentors the next generation.", caption:"A guest lecture for current students (synthetic photo)."},
+            idn:{title:"Seorang dokter kembali mengajar", summary:"Salah satu alumni pertama kini membimbing generasi berikutnya.", caption:"Kuliah tamu untuk siswa saat ini (foto sintetis)."} }
+        ]},
+        { id:"alumni-achievements", en:"Alumni Achievements", idn:"Prestasi Alumni", entries:[] },
+        { id:"alumni-universities", en:"Alumni at Universities", idn:"Alumni di Kampus", entries:[] },
+        { id:"career-stories", en:"Career & Success Stories", idn:"Karier & Kisah Sukses", entries:[] },
+        { id:"messages-from-alumni", en:"Messages from Alumni", idn:"Pesan dari Alumni", entries:[
+          { year:2010, label:"Class of 2010", photos:1, gallery:false,
+            en:{title:"A letter to the class of 2030", summary:"Short notes from alumni, kept for the next generation.", caption:"Handwritten notes collected by the archive team (synthetic photo)."},
+            idn:{title:"Surat untuk angkatan 2030", summary:"Catatan singkat alumni, disimpan untuk generasi berikutnya.", caption:"Catatan tulisan tangan yang dikumpulkan tim arsip (foto sintetis)."} }
+        ]}
+      ]},
+    { id:"hall-of-fame", en:"Hall of Fame", idn:"Dinding Prestasi", icon:"trophy",
+      cols:[
+        { id:"academic-achievements", en:"Academic Achievements", idn:"Prestasi Akademik", entries:[
+          { year:2016, label:"2016", photos:2, gallery:true, idle:true,
+            en:{title:"National science olympiad", summary:"Silver medal in physics, the school's first national podium.", caption:"The team with their medals (synthetic photo)."},
+            idn:{title:"Olimpiade sains nasional", summary:"Medali perak fisika, podium nasional pertama sekolah.", caption:"Tim dengan medali mereka (foto sintetis)."} }
+        ]},
+        { id:"sports-achievements", en:"Sports Achievements", idn:"Prestasi Olahraga", entries:[] },
+        { id:"arts-creativity", en:"Arts & Creativity", idn:"Seni & Kreativitas", entries:[] },
+        { id:"international", en:"International Competitions", idn:"Kompetisi Internasional", entries:[] },
+        { id:"outstanding-alumni", en:"Outstanding Alumni", idn:"Alumni Berprestasi", entries:[] }
+      ]},
+    { id:"people-of-btb", en:"People Who Shaped BTB", idn:"Tokoh di Balik BTB", icon:"spark",
+      cols:[
+        { id:"founders", en:"Founders & Leadership", idn:"Pendiri & Kepemimpinan", entries:[
+          { year:1998, label:"1998", photos:2, gallery:true,
+            en:{title:"The founding committee", summary:"Five parents and two teachers who wrote the first plan.", caption:"The founding committee at work (synthetic photo)."},
+            idn:{title:"Komite pendiri", summary:"Lima orang tua dan dua guru yang menyusun rencana pertama.", caption:"Komite pendiri sedang bekerja (foto sintetis)."} }
+        ]},
+        { id:"principals", en:"Principals Through the Years", idn:"Kepala Sekolah dari Masa ke Masa", entries:[] },
+        { id:"teachers", en:"Teachers Through the Years", idn:"Guru dari Masa ke Masa", entries:[] },
+        { id:"staff", en:"Staff & School Community", idn:"Staf & Komunitas Sekolah", entries:[] },
+        { id:"tributes", en:"Appreciation & Tributes", idn:"Penghargaan & Ucapan Terima Kasih", entries:[] }
+      ]}
+  ];
+
+  const YEARS = [1998,2003,2004,2006,2010,2011,2016,2017];
+  const IDLE_MS = 8000;
+
+  /* ====================== Ikon inline ====================== */
+  const ICONS = {
+    back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+    home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z"/></svg>',
+    year:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></svg>',
+    phone:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg>',
+    globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 2.5 14.1 0 17M12 3.5c-2.5 2.4-2.5 14.1 0 17"/></svg>',
+    clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2" stroke-linecap="round"/></svg>',
+    people:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="9" cy="8.5" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" stroke-linecap="round"/><circle cx="17" cy="9.5" r="2.7"/><path d="M16 14.3c3.1.3 5.5 2.5 5.5 5.7" stroke-linecap="round"/></svg>',
+    camera:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.5" y="6.5" width="19" height="13" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M8 6.5l1.5-2.5h5L16 6.5" stroke-linecap="round"/></svg>',
+    book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3.5 5.5C6 4 9 4 12 5.8 15 4 18 4 20.5 5.5v13C18 17 15 17 12 18.8 9 17 6 17 3.5 18.5z" stroke-linejoin="round"/><path d="M12 5.8v13"/></svg>',
+    trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 4h10v4a5 5 0 0 1-10 0z" stroke-linejoin="round"/><path d="M7 5.5H4.5V7A3.5 3.5 0 0 0 8 10.5M17 5.5h2.5V7A3.5 3.5 0 0 1 16 10.5" stroke-linecap="round"/><path d="M12 13v4M8.5 20.5h7" stroke-linecap="round"/></svg>',
+    spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2.5l2.4 6.1 6.1 2.4-6.1 2.4L12 19.5l-2.4-6.1L3.5 11l6.1-2.4z" stroke-linejoin="round"/></svg>'
+  };
+
+  /* ====================== State ====================== */
+  const state = {
+    lang:"en",
+    route:[],            // [] = idle
+    photo:0,
+    overlay:null,        // 'qr' | 'dialog'
+    force:"default",
+    fastIdle:false,
+    idleLeft:60,
+    countdown:10,
+    slide:0,
+    yearsDecade:null,
+    year:null,
+    mediaError:false
+  };
+
+  const screen = document.getElementById("screen");
+  const readout = document.getElementById("idleReadout");
+  const t = (k) => (UI[state.lang][k] !== undefined ? UI[state.lang][k] : k);
+  const cat = (id) => DATA.find(c => c.id === id);
+  const col = (cid, id) => { const c = cat(cid); return c && c.cols.find(x => x.id === id); };
+  const cap = (n) => (n === 60 ? 60 : n);
+  const idleCap = () => (state.fastIdle ? 10 : 60);
+  const esc = (s) => String(s).replace(/[&<>"]/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[m]));
+
+  /* QR contoh: pola deterministik, bukan QR asli */
+  function qrSvg(){
+    let cells = "";
+    const size = 21;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const finder = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
+        if (finder) continue;
+        if (((x * 7 + y * 13 + x * y) % 5) < 2) cells += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+      }
+    }
+    const finderBox = (x, y) => `<rect x="${x}" y="${y}" width="7" height="7" fill="none" stroke="#001F3F" stroke-width="1"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#001F3F"/>`;
+    return `<svg width="220" height="220" viewBox="0 0 21 21" role="img" aria-label="Contoh QR, bukan kode asli">
+      <rect width="21" height="21" fill="#F7F3EA"/><g fill="#001F3F">${cells}</g>
+      ${finderBox(0,0)}${finderBox(14,0)}${finderBox(0,14)}
+    </svg>`;
+  }
+
+  /* ====================== Render: potongan umum ====================== */
+  function navBtn(action, label, icon, disabled, capText){
+    return `<button class="nav-btn" type="button" data-action="${action}" ${disabled ? "disabled" : ""}>
+      ${ICONS[icon]}<span>${esc(label)}${capText ? `<span class="cap">${esc(capText)}</span>` : ""}</span>
+    </button>`;
+  }
+
+  function chrome(body, opts){
+    opts = opts || {};
+    const canBack = state.route.length > 1;
+    return `
+      <header class="tv-head">
+        <div class="brand">
+          <span class="logo" aria-hidden="true">BTB</span>
+          <div><p class="brand-name">${esc(t("brand"))}</p><p class="brand-sub">${esc(t("legacy"))}</p></div>
+        </div>
+        <p class="lang-status">${esc(t("lang"))}</p>
+      </header>
+      <main class="tv-main"><h1 class="sr-only">${esc(opts.region || t("brand"))}</h1>${body}</main>
+      <nav class="tv-nav" aria-label="Navigasi utama">
+        ${navBtn("back", t("back"), "back", !canBack)}
+        ${navBtn("toHome", t("home"), "home", false)}
+        ${navBtn("toYears", t("findYear"), "year", false)}
+        ${navBtn("openQr", t("phone"), "phone", false)}
+        ${navBtn("lang", t("switchTo"), "globe", false, t("langCap"))}
+      </nav>`;
+  }
+
+  /* ====================== Render: idle ====================== */
+  function idleSlides(){
+    const items = [];
+    DATA.forEach(c => c.cols.forEach(col => col.entries.forEach(e => { if (e.idle) items.push({ e, c, col }); })));
+    return items;
+  }
+
+  function renderIdle(){
+    const slides = idleSlides();
+    if (!slides.length) return `<div class="idle"><div class="idle-top">${brandMini()}</div>
+      <div class="idle-slide"><h1>${esc(t("brand"))}</h1><p>${esc(t("slideNote"))}</p></div>
+      <div class="idle-foot"><div class="idle-touch"><span class="pulse" aria-hidden="true"></span>${esc(t("touch"))}</div></div></div>`;
+    const s = slides[state.slide % slides.length];
+    const content = s.e[state.lang === "id" ? "idn" : "en"];
+    return `<div class="idle" data-action="leaveIdle" role="button" tabindex="0" aria-label="${esc(t("touch"))}">
+      <div class="idle-top">${brandMini()}</div>
+      <div class="idle-slide">
+        <p class="eyebrow">${esc(s.c[state.lang === "id" ? "idn" : "en"])} · ${esc(s.col[state.lang === "id" ? "idn" : "en"])}</p>
+        <h1>${esc(content.title)}</h1>
+        <p>${esc(content.summary)}</p>
+        <div class="idle-photo"><span>${esc(content.caption)}</span></div>
+        <div class="dots" aria-hidden="true">${slides.map((_, i) => `<span class="dot ${i === (state.slide % slides.length) ? "on" : ""}"></span>`).join("")}</div>
+      </div>
+      <div class="idle-foot">
+        <div class="idle-touch"><span class="pulse" aria-hidden="true"></span>${esc(t("touch"))}</div>
+        <div class="idle-qr">${qrSvg()}<p>${esc(t("scanBody"))}</p></div>
+      </div>
+    </div>`;
+  }
+
+  function brandMini(){
+    return `<div class="brand"><span class="logo" aria-hidden="true">BTB</span>
+      <div><p class="brand-name">${esc(t("brand"))}</p><p class="brand-sub">${esc(t("legacy"))}</p></div></div>`;
+  }
+
+  /* ====================== Render: Home & daftar ====================== */
+  function renderHome(){
+    const cards = DATA.map(c => {
+      const count = c.cols.length;
+      return `<button class="card" type="button" data-action="toCategory" data-cat="${c.id}">
+        <span class="card-ico" aria-hidden="true">${ICONS[c.icon]}</span>
+        <span><span class="card-title">${esc(c[state.lang === "id" ? "idn" : "en"])}</span>
+        <span class="card-meta">${count} ${esc(t("collections"))}</span></span>
+      </button>`;
+    }).join("");
+    return chrome(`
+      <div class="hero">
+        <p class="eyebrow">${esc(t("legacy"))}</p>
+        <h1 class="page-title">${esc(t("welcome"))}</h1>
+        <p class="page-sub">${esc(t("welcomeSub"))}</p>
+      </div>
+      <div class="grid-menu">${cards}</div>`);
+  }
+
+  function renderCategory(cid){
+    const c = cat(cid);
+    if (!c) return renderHome();
+    const rows = c.cols.map(cl => {
+      const n = cl.entries.length;
+      return `<button class="row" type="button" data-action="toCollection" data-cat="${c.id}" data-col="${cl.id}">
+        <span><span class="row-title">${esc(cl[state.lang === "id" ? "idn" : "en"])}</span>
+        <span class="row-sub">${n ? n + " " + esc(t("items")) : esc(t("noItems"))}</span></span>
+        <span class="row-chev" aria-hidden="true">›</span>
+      </button>`;
+    }).join("");
+    return chrome(`
+      <p class="eyebrow">${esc(t("home"))}</p>
+      <h1 class="page-title">${esc(c[state.lang === "id" ? "idn" : "en"])}</h1>
+      <p class="page-sub">${c.cols.length} ${esc(t("collections"))}</p>
+      <div class="rows">${rows}</div>`);
+  }
+
+  function renderCollection(cid, colId){
+    const c = cat(cid), cl = col(cid, colId);
+    if (!c || !cl) return renderCategory(cid);
+    if (state.force === "empty" || !cl.entries.length) return chrome(emptyPanel());
+    const rows = cl.entries.map((e, i) => {
+      const x = e[state.lang === "id" ? "idn" : "en"];
+      return `<button class="row" type="button" data-action="toDetail" data-cat="${c.id}" data-col="${cl.id}" data-entry="${i}">
+        <span>
+          <span class="chip">${esc(e.label)}</span>
+          <span class="row-title" style="display:block;margin-top:10px">${esc(x.title)}</span>
+          <span class="row-sub">${esc(x.summary)}</span>
+        </span>
+        <span class="row-chev" aria-hidden="true">›</span>
+      </button>`;
+    }).join("");
+    return chrome(`
+      <p class="eyebrow">${esc(c[state.lang === "id" ? "idn" : "en"])}</p>
+      <h1 class="page-title">${esc(cl[state.lang === "id" ? "idn" : "en"])}</h1>
+      <p class="page-sub">${cl.entries.length} ${esc(t("items"))}</p>
+      <div class="rows">${rows}</div>`);
+  }
+
+  function emptyPanel(){
+    return `<div class="state-panel">
+      <h2>${esc(t("noItems"))}</h2>
+      <p>${esc(t("noItemsBody"))}</p>
+      <button class="btn primary" type="button" data-action="toHome" style="max-width:420px">${esc(t("backHome"))}</button>
+    </div>`;
+  }
+
+  function renderDetail(cid, colId, idx){
+    const c = cat(cid), cl = col(cid, colId);
+    if (!c || !cl || !cl.entries[idx]) return renderCollection(cid, colId);
+    const e = cl.entries[idx], x = e[state.lang === "id" ? "idn" : "en"];
+    if (state.force === "revoked") return chrome(revokedPanel());
+    if (state.force === "empty") return chrome(emptyPanel());
+    const total = e.photos || 1;
+    state.photo = Math.min(state.photo, total - 1);
+    const photoBlock = state.mediaError
+      ? `<div class="photo-wrap"><div class="photo" style="background:#0a2438;display:flex;flex-direction:column;gap:20px">
+            <p style="color:#FFD3C9;font-size:34px;font-weight:700">${esc(t("mediaUnavailable"))}</p>
+            <p>${esc(t("mediaBody"))}</p>
+            <button class="btn" type="button" data-action="retryMedia" style="max-width:360px;min-height:104px">${esc(t("tryAgain"))}</button>
+          </div></div>`
+      : `<div class="photo-wrap"><div class="photo">
+            <div><span class="ph-year">${esc(e.label)}</span>
+            <p>${esc(x.caption)}</p>
+            <p style="margin-top:14px;font-size:20px;color:rgba(247,243,234,.6)">${esc(t("photoOf"))} ${state.photo + 1} ${esc(t("of"))} ${total}</p></div>
+          </div></div>`;
+    return chrome(`
+      <p class="eyebrow">${esc(c[state.lang === "id" ? "idn" : "en"])} · ${esc(cl[state.lang === "id" ? "idn" : "en"])}</p>
+      <h1 class="page-title" style="font-size:54px">${esc(x.title)}</h1>
+      <div class="chip-row"><span class="chip">${esc(e.label)}</span><span class="chip">${total} ${esc(t("photos"))}</span></div>
+      <p class="page-sub" style="margin-top:24px">${esc(x.summary)}</p>
+      ${photoBlock}
+      <p class="caption">${esc(x.caption)}</p>
+      <div class="album-bar">
+        <button class="btn-album" type="button" data-action="photoPrev" ${state.photo === 0 ? "disabled" : ""}>‹ ${esc(t("prev"))}</button>
+        <span class="counter" aria-live="polite">${state.photo + 1} / ${total}</span>
+        <button class="btn-album" type="button" data-action="photoNext" ${state.photo >= total - 1 ? "disabled" : ""}>${esc(t("next"))} ›</button>
+      </div>`);
+  }
+
+  function revokedPanel(){
+    return `<div class="state-panel tag-err">
+      <h2>${esc(t("goneTitle"))}</h2>
+      <p>${esc(t("goneBody"))}</p>
+      <button class="btn primary" type="button" data-action="toHome" style="max-width:420px">${esc(t("backHome"))}</button>
+    </div>`;
+  }
+
+  function renderYears(){
+    const decades = [1990, 2000, 2010, 2020];
+    const shown = YEARS.filter(y => state.yearsDecade === null || y >= state.yearsDecade && y < state.yearsDecade + 10);
+    const counts = {};
+    YEARS.forEach(y => { counts[y] = 0; });
+    DATA.forEach(c => c.cols.forEach(cl => cl.entries.forEach(e => { if (counts[e.year] !== undefined) counts[e.year]++; })));
+    const buttons = shown.map(y => `<button class="year-btn" type="button" data-action="toYear" data-year="${y}">${y}<small>${counts[y]} ${esc(t("items"))}</small></button>`).join("");
+    const grid = buttons || `<div class="state-panel" style="grid-column:1/-1">
+        <h2>${esc(t("yearEmpty"))}</h2>
+        <p>${esc(t("yearEmptyBody"))}</p>
+        <button class="btn primary" type="button" data-action="decade" data-decade="all" style="max-width:420px">${esc(t("allYears"))}</button>
+      </div>`;
+    return chrome(`
+      <p class="eyebrow">${esc(t("home"))}</p>
+      <h1 class="page-title">${esc(t("years"))}</h1>
+      <p class="page-sub">${esc(t("yearsSub"))}</p>
+      <div class="decades">
+        <button class="decade" type="button" data-action="decade" data-decade="all" aria-pressed="${state.yearsDecade === null}">${esc(t("allYears"))}</button>
+        ${decades.map(d => `<button class="decade" type="button" data-action="decade" data-decade="${d}" aria-pressed="${state.yearsDecade === d}">${d}s</button>`).join("")}
+      </div>
+      <div class="year-grid">${grid}</div>`);
+  }
+
+  function renderYear(year){
+    const groups = [];
+    DATA.forEach(c => c.cols.forEach(cl => cl.entries.forEach((e, i) => {
+      if (e.year === year) groups.push({ c, cl, e, i });
+    })));
+    if (state.force === "empty" || !groups.length) {
+      return chrome(`
+        <p class="eyebrow">${esc(t("years"))}</p>
+        <h1 class="page-title">${year}</h1>
+        <div class="state-panel" style="margin-top:24px">
+          <h2>${esc(t("yearEmpty"))}</h2>
+          <p>${esc(t("yearEmptyBody"))}</p>
+          <button class="btn primary" type="button" data-action="toYears" style="max-width:420px">${esc(t("clearFilters"))}</button>
+        </div>`);
+    }
+    const rows = groups.map(g => `<button class="row" type="button" data-action="toDetail" data-cat="${g.c.id}" data-col="${g.cl.id}" data-entry="${g.i}">
+        <span><span class="row-title">${esc(g.e[state.lang === "id" ? "idn" : "en"].title)}</span>
+        <span class="row-sub">${esc(g.c[state.lang === "id" ? "idn" : "en"])} · ${esc(g.cl[state.lang === "id" ? "idn" : "en"])}</span></span>
+        <span class="row-chev" aria-hidden="true">›</span></button>`).join("");
+    return chrome(`
+      <p class="eyebrow">${esc(t("years"))}</p>
+      <h1 class="page-title">${year}</h1>
+      <p class="page-sub">${groups.length} ${esc(t("items"))} ${esc(t("from"))} ${new Set(groups.map(g => g.c.id)).size} ${esc(t("collections"))}</p>
+      <div class="rows">${rows}</div>`);
+  }
+
+  /* ====================== Render: overlay ====================== */
+  function qrSheet(){
+    const r = state.route[state.route.length - 1];
+    let title = t("scanTitle"), body = t("scanBody"), url = "https://galeri.btb.sch.id/" + state.lang;
+    if (r && r.type === "detail") {
+      const cl = col(r.cat, r.col), e = cl && cl.entries[r.entry];
+      url = "https://galeri.btb.sch.id/" + state.lang + "/" + r.cat + "/" + r.col;
+      if (e && e.gallery === false) {
+        body = t("scanFallback");
+        url = "https://galeri.btb.sch.id/" + state.lang + "/" + r.cat + "/" + r.col;
+      } else if (e) {
+        url += "/" + (r.entry + 1);
+      }
+    } else if (r && r.type === "category") {
+      url += "/" + r.cat;
+    }
+    return `<div class="scrim" role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+      <button class="close-x" type="button" data-action="closeOverlay" aria-label="${esc(t("close"))}">×</button>
+      <div class="sheet">
+        ${qrSvg()}
+        <div>
+          <h2 id="qrTitle">${esc(title)}</h2>
+          <p>${esc(body)}</p>
+          <p class="url">${esc(url)}</p>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function idleDialog(){
+    return `<div class="scrim center" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+      <div class="dialog">
+        <h2 id="dlgTitle">${esc(t("stillTitle"))}</h2>
+        <p>${esc(t("stillBody"))}</p>
+        <p class="count" aria-live="polite">${state.countdown}</p>
+        <p>${esc(t("seconds"))}</p>
+        <div class="dialog-actions">
+          <button class="btn primary" type="button" data-action="keepGoing">${esc(t("keepGoing"))}</button>
+          <button class="btn" type="button" data-action="idleNow">${esc(t("idleNow"))}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  /* ====================== Paint ====================== */
+  function paint(){
+    let html;
+    if (!state.route.length) {
+      html = renderIdle();
+    } else {
+      const r = state.route[state.route.length - 1];
+      if (state.force === "loading") {
+        html = chrome(`<p class="eyebrow">${esc(t("home"))}</p><h1 class="page-title">${esc(t("loading"))}</h1>
+          <div class="skeleton" style="margin-top:32px">${'<div class="sk"></div>'.repeat(4)}</div>`);
+      } else if (r.type === "home") html = renderHome();
+      else if (r.type === "category") html = renderCategory(r.cat);
+      else if (r.type === "collection") html = renderCollection(r.cat, r.col);
+      else if (r.type === "detail") html = renderDetail(r.cat, r.col, r.entry);
+      else if (r.type === "years") html = renderYears();
+      else if (r.type === "year") html = renderYear(r.year);
+      else html = renderHome();
+    }
+    if (state.overlay === "qr" && state.route.length) html += qrSheet();
+    if (state.overlay === "dialog") html += idleDialog();
+    screen.innerHTML = html;
+    readout.textContent = `Idle: ${state.idleLeft} dtk · ${state.lang.toUpperCase()}`;
+  }
+
+  /* ====================== Navigasi ====================== */
+  function push(route){
+    state.route.push(route);
+    state.photo = 0;
+    state.mediaError = false;
+    resetIdle();
+    paint();
+  }
+  function goHome(){ state.route = [{ type:"home" }]; state.photo = 0; resetIdle(); paint(); }
+  function back(){
+    if (state.route.length > 1) { state.route.pop(); state.photo = 0; resetIdle(); paint(); }
+  }
+  function toIdle(){
+    state.route = []; state.overlay = null; state.slide = 0; state.lang = "en";
+    state.yearsDecade = null; state.photo = 0; state.mediaError = false;
+    resetIdle(); paint();
+  }
+  function resetIdle(){ state.idleLeft = idleCap(); state.countdown = 10; }
+
+  /* ====================== Timer ====================== */
+  setInterval(function(){
+    if (!state.route.length) { state.idleLeft = idleCap(); readout.textContent = `Idle: ${state.idleLeft} dtk · ${state.lang.toUpperCase()}`; return; }
+    if (state.overlay === "dialog") {
+      state.countdown--;
+      if (state.countdown <= 0) { toIdle(); return; }
+      paint();
+      return;
+    }
+    state.idleLeft--;
+    if (state.idleLeft <= 0) { state.overlay = "dialog"; state.countdown = 10; }
+    paint();
+  }, 1000);
+
+  /* Slide idle otomatis 8 detik */
+  setInterval(function(){
+    if (!state.route.length && state.overlay === null) { state.slide++; paint(); }
+  }, IDLE_MS);
+
+  /* ====================== Interaksi ====================== */
+  screen.addEventListener("click", function(ev){
+    const el = ev.target.closest("[data-action]");
+    if (!el) { if (state.route.length) resetIdle(); return; }
+    const a = el.dataset.action;
+    if (!state.route.length && a !== "leaveIdle") return;
+
+    switch (a) {
+      case "leaveIdle": goHome(); break;
+      case "toHome": goHome(); break;
+      case "back": back(); break;
+      case "toCategory": push({ type:"category", cat: el.dataset.cat }); break;
+      case "toCollection": push({ type:"collection", cat: el.dataset.cat, col: el.dataset.col }); break;
+      case "toDetail": push({ type:"detail", cat: el.dataset.cat, col: el.dataset.col, entry: Number(el.dataset.entry) }); break;
+      case "toYears": push({ type:"years" }); break;
+      case "decade": state.yearsDecade = el.dataset.decade === "all" ? null : Number(el.dataset.decade); resetIdle(); paint(); break;
+      case "toYear": push({ type:"year", year: Number(el.dataset.year) }); break;
+      case "photoPrev": if (state.photo > 0) state.photo--; resetIdle(); paint(); break;
+      case "photoNext": state.photo++; resetIdle(); paint(); break;
+      case "retryMedia": state.mediaError = false; resetIdle(); paint(); break;
+      case "openQr": state.overlay = "qr"; resetIdle(); paint(); break;
+      case "closeOverlay": state.overlay = null; resetIdle(); paint(); break;
+      case "lang":
+        state.lang = state.lang === "en" ? "id" : "en";
+        resetIdle(); paint();
+        break;
+      case "keepGoing": state.overlay = null; resetIdle(); paint(); break;
+      case "idleNow": toIdle(); break;
+    }
+  });
+
+  screen.addEventListener("keydown", function(ev){
+    if (ev.key === "Escape" && state.overlay) { state.overlay = null; resetIdle(); paint(); return; }
+    if (ev.key === "Enter" || ev.key === " ") {
+      if (!state.route.length) { ev.preventDefault(); goHome(); return; }
+    }
+    resetIdle();
+    if (ev.key === "ArrowLeft" && state.route.length) back();
+    if (ev.key === "ArrowRight" && state.route.length) {
+      const r = state.route[state.route.length - 1];
+      if (r.type === "detail") { state.photo++; paint(); }
+    }
+  });
+
+  screen.addEventListener("pointerdown", function(){ if (state.route.length) resetIdle(); });
+
+  /* Kontrol review */
+  document.getElementById("forceState").addEventListener("change", function(e){
+    state.force = e.target.value;
+    if (state.force === "media") state.mediaError = true;
+    if (!state.route.length) goHome();
+    paint();
+  });
+  document.getElementById("fastIdle").addEventListener("change", function(e){
+    state.fastIdle = e.target.checked;
+    resetIdle(); paint();
+  });
+  document.getElementById("resetDemo").addEventListener("click", function(){
+    state.force = "default"; state.mediaError = false; state.fastIdle = false;
+    document.getElementById("forceState").value = "default";
+    document.getElementById("fastIdle").checked = false;
+    toIdle();
+  });
+
+  /* Skala perangkat mengikuti tinggi jendela */
+  function fit(){
+    const device = document.querySelector(".device");
+    const availH = window.innerHeight - 150;
+    const availW = Math.min(window.innerWidth - 48, 1180);
+    const s = Math.min(availH / 1920, availW / 1080, 0.62);
+    device.style.transform = "scale(" + s + ")";
+    device.style.marginBottom = (1920 * s - 1920) + "px";
+    document.querySelector(".stage").style.height = (1920 * s) + "px";
+  }
+  window.addEventListener("resize", fit);
+  fit();
+
+  paint();
+})();
+</script>
+</body>
+</html>

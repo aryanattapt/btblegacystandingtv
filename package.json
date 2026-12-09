@@ -1,0 +1,39 @@
+{
+  "name": "btb-legacy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "BTB Legacy — Standing TV, Galeri HP & CMS Staf untuk Bina Tunas Bangsa School",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "3.3.1",
+    "@tailwindcss/postcss": "4.1.14",
+    "@types/node": "24.7.0",
+    "@types/react": "19.1.9",
+    "@types/react-dom": "19.1.7",
+    "eslint": "9.37.0",
+    "eslint-config-next": "16.5.1",
+    "tailwindcss": "4.1.14",
+    "typescript": "5.9.2",
+    "vitest": "3.2.4"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "allowScripts": {
+    "@tailwindcss/oxide@4.1.14": true,
+    "esbuild@0.28.2": true
+  }
+}

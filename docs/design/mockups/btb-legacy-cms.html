@@ -1,0 +1,586 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BTB Legacy · CMS Staf Mockup (Editor & Publisher)</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --navy-bg:#00305E;
+    --navy-deep:#001F3F;
+    --gold:#F2B04A;
+    --focus:#FFD79A;
+    --surface:#F3F6FA;
+    --ink:#00305E;
+    --ink-body:#24334A;
+    --ink-muted:#526179;
+    --line:#C8D8EA;
+    --font:Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--font);background:#101923;color:#fff}
+  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+    outline:3px solid var(--gold);outline-offset:2px;
+  }
+  .cms-shell{
+    background:var(--surface);color:var(--ink);border-radius:18px;overflow:hidden;
+    box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 6px #0b1520,0 0 0 8px #2b3d52;
+    transition:width .2s ease;
+  }
+  .btn-touch{min-height:40px}
+</style>
+</head>
+<body class="min-h-screen p-4 md:p-6 flex flex-col items-center gap-5">
+
+  <!-- Control Bar Review Mockup -->
+  <header class="w-full max-w-[1480px] bg-[#1b2836] border border-[#2b3d52] rounded-2xl p-4 flex flex-wrap items-center gap-3 text-sm text-[#dbe6f2]">
+    <span class="font-bold uppercase tracking-wider text-[#ffd79a]">Review Mockup CMS Staf</span>
+
+    <label class="flex items-center gap-2">
+      <span>Peran:</span>
+      <select id="ctrlRole" class="bg-[#cfe0f2] text-[#0b1a29] rounded-lg px-2.5 py-1.5 font-medium">
+        <option value="publisher">Publisher (penuh)</option>
+        <option value="editor">Editor (draf & ajukan review)</option>
+      </select>
+    </label>
+
+    <label class="flex items-center gap-2">
+      <span>Lebar:</span>
+      <select id="ctrlWidth" class="bg-[#cfe0f2] text-[#0b1a29] rounded-lg px-2.5 py-1.5 font-medium">
+        <option value="1440">Desktop 1440 px (Tabel)</option>
+        <option value="1024">Layar Sempit 1024 px (Mode Kartu · CMS-10)</option>
+      </select>
+    </label>
+
+    <label class="flex items-center gap-2">
+      <span>Layar:</span>
+      <select id="ctrlScreen" class="bg-[#cfe0f2] text-[#0b1a29] rounded-lg px-2.5 py-1.5 font-medium">
+        <option value="login">CMS-01 · Login OIDC</option>
+        <option value="error403">CMS-08 · Error OIDC Ditolak (403)</option>
+        <option value="entries" selected>CMS-02 / CMS-10 · Daftar Entri</option>
+        <option value="draft">CMS-03 · Draf Dwibahasa EN & ID (Editor)</option>
+        <option value="conflict409">CMS-09 · Dialog Konflik Simpan (409)</option>
+        <option value="review">CMS-04 · Review & Izin Per Kanal (Publisher)</option>
+        <option value="playlist">CMS-05 · Playlist Standing TV</option>
+        <option value="revoke">CMS-06 · Dialog Tarik Tayang (<=60 dtk)</option>
+        <option value="archive">CMS-07 · Arsip & Pulihkan Draf</option>
+      </select>
+    </label>
+
+    <span id="statusBanner" class="ml-auto text-xs text-[#9fb6cd]"></span>
+  </header>
+
+  <!-- Canvas Mockup -->
+  <section class="w-full overflow-x-auto flex justify-center pb-2">
+    <div id="cmsCanvas" class="cms-shell" style="width:1440px;min-height:860px;"></div>
+  </section>
+
+  <!-- Anotasi AC & Catatan Mai -->
+  <section class="w-full max-w-[1440px] bg-[#182433] border border-[#2b3d52] rounded-2xl p-4 text-xs text-[#dbe6f2] grid md:grid-cols-2 gap-4">
+    <div>
+      <h2 class="text-sm font-bold text-[#ffd79a] uppercase tracking-wide mb-1">Anotasi Layar Aktif</h2>
+      <p id="annoDetail" class="leading-relaxed"></p>
+    </div>
+    <div class="text-[#9fb6cd] space-y-1">
+      <p><strong class="text-white">Aturan terkunci Spec G1:</strong> `BR-02` (EN & ID wajib diisi keduanya sebelum submit review), `BR-03` (bukti izin privat per kanal `kiosk`/`gallery`), `BR-04` (tarik tayang bersih <= 60 detik), `AC-08.6` (pulihkan arsip menaikkan `content_version + 1` ke draf).</p>
+      <p><strong class="text-white">Istilah UI:</strong> Gunakan label "Standing TV" & "Galeri HP" di seluruh UI staf; `kiosk` & `gallery` hanya di API/kode.</p>
+    </div>
+  </section>
+
+<script>
+(function(){
+  const state = {
+    role: "publisher",
+    width: 1440,
+    screen: "entries",
+    filterStatus: "all",
+    titleEn: "The First Building, 1985",
+    titleId: "Gedung Pertama Sekolah, 1985",
+    tvSumEn: "Twelve pioneer classrooms opened in July 1985 around the central courtyard.",
+    tvSumId: "",
+    evidenceKiosk: "DOC-BTB-2026-014",
+    evidenceGallery: "",
+    validationMsg: ""
+  };
+
+  const ENTRIES = [
+    { id:1, title:"The First Building, 1985", col:"Our History · The Beginning", status:"Tayang", tv:"Tayang", hp:"Tayang", p1:"Mati", ver:"v1", langOk:true },
+    { id:2, title:"Class of 2005 · Graduation Photos", col:"Alumni Gallery · 2005/2006", status:"Menunggu review", tv:"Siap ditinjau", hp:"Nonaktif", p1:"Mati", ver:"v1", langOk:true },
+    { id:3, title:"National Robotics Gold 2019", col:"Hall of Fame · 2019", status:"Draf", tv:"Draf", hp:"Nonaktif", p1:"Mati", ver:"v1", langOk:false }
+  ];
+
+  const ARCHIVE = [
+    { title:"Reuni Perak Angkatan 2001", col:"Alumni Gallery · Alumni Reunions", ver:"v2", date:"6 Des 2026", reason:"Perlu pembaruan bukti izin foto kelompok" },
+    { title:"Pekan Olahraga Antar Kelas 2014", col:"Memories · Sports & Competitions", ver:"v1", date:"4 Des 2026", reason:"Pergantian foto beresolusi rendah" }
+  ];
+
+  function esc(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+
+  function sidebar(active){
+    const narrow = state.width === 1024;
+    const navs = [
+      { id:"entries", label:"Entri" },
+      { id:"playlist", label:"Playlist Standing TV", pubOnly:true },
+      { id:"archive", label:"Arsip", pubOnly:true }
+    ];
+    return `
+      <aside class="${narrow ? "w-[200px]" : "w-[248px]"} shrink-0 bg-[#00305E] text-white p-4 flex flex-col justify-between min-h-[860px]">
+        <div class="space-y-6">
+          <div class="flex items-center gap-2.5 px-1 pt-1">
+            <div class="w-9 h-9 rounded-lg bg-white text-[#00305E] font-extrabold text-xs grid place-items-center">BTB</div>
+            <div>
+              <p class="font-bold text-sm leading-tight">BTB Legacy CMS</p>
+              <p class="text-[11px] text-[#C9D8E8]">Arsip Sekolah</p>
+            </div>
+          </div>
+          <nav class="space-y-1.5" aria-label="Menu utama CMS">
+            ${navs.map(n => {
+              const disabled = n.pubOnly && state.role === "editor";
+              const isAct = active === n.id;
+              return `
+                <button type="button" data-action="nav" data-screen="${n.id}" ${disabled ? "disabled" : ""}
+                  class="btn-touch w-full text-left px-3.5 rounded-xl text-sm font-semibold flex items-center justify-between cursor-pointer ${isAct ? "bg-white/15 border-2 border-[#EE922E]" : "hover:bg-white/10"} ${disabled ? "opacity-40 cursor-not-allowed" : ""}">
+                  <span>${esc(n.label)}</span>
+                  ${disabled ? `<span class="text-[10px] uppercase">Publisher</span>` : ``}
+                </button>`;
+            }).join("")}
+          </nav>
+        </div>
+        <div class="bg-[#001F3F] rounded-xl p-3 text-[11px] text-[#C9D8E8] space-y-1">
+          <p class="font-bold text-white">Mode Keamanan</p>
+          <p>Jaringan Sekolah / VPN · Sesi HttpOnly + OIDC</p>
+        </div>
+      </aside>`;
+  }
+
+  function topbar(){
+    const roleLabel = state.role === "publisher" ? "Rina Wijaya (Publisher)" : "Andi Pratama (Editor)";
+    return `
+      <div class="h-16 bg-white border-b border-[#C8D8EA] px-6 flex items-center justify-between text-xs">
+        <span class="font-medium text-[#526179]">Jaringan sekolah (VPN) · Lingkungan: Pilot · ${state.width} px</span>
+        <div class="flex items-center gap-3">
+          <span class="px-3 py-1.5 rounded-full bg-[#E8EFF7] text-[#00305E] font-bold">${esc(roleLabel)}</span>
+          <button type="button" data-action="nav" data-screen="login" class="btn-touch px-3 rounded-lg border border-[#C8D8EA] text-[#24334A] font-semibold cursor-pointer">Keluar</button>
+        </div>
+      </div>`;
+  }
+
+  function renderLogin(is403){
+    return `
+      <div class="min-h-[860px] grid place-items-center p-6 bg-[#F3F6FA]">
+        <div class="w-full max-w-[480px] bg-white border border-[#C8D8EA] rounded-2xl p-9 space-y-5 shadow-sm">
+          ${is403 ? `
+            <span class="inline-block px-3.5 py-1 rounded-full bg-[#FEE4E2] border border-[#B42318]/40 text-[#B42318] text-xs font-bold">403 · Akses ditolak</span>
+            <h1 class="text-2xl font-bold text-[#00305E]">Akun sekolah belum aktif di CMS</h1>
+            <p class="text-sm text-[#24334A]">Autentikasi OIDC berhasil, tetapi akun Anda belum terdaftar atau berstatus nonaktif di daftar staf CMS BTB Legacy.</p>
+            <div class="rounded-xl bg-[#F3F6FA] border border-[#C8D8EA] p-4 text-xs text-[#24334A] space-y-1">
+              <p class="font-bold text-[#00305E]">Cara mengatasi:</p>
+              <p>Hubungi tim IT BTB School untuk mengaktifkan akun dan menetapkan peran Editor atau Publisher.</p>
+            </div>
+            <button type="button" data-action="nav" data-screen="login" class="btn-touch w-full rounded-lg bg-[#00305E] text-white font-semibold text-sm cursor-pointer">Kembali ke halaman masuk</button>
+          ` : `
+            <div class="w-14 h-14 rounded-2xl bg-[#00305E] text-white font-extrabold grid place-items-center">BTB</div>
+            <h1 class="text-2xl font-bold text-[#00305E]">Masuk ke CMS BTB Legacy</h1>
+            <p class="text-sm text-[#24334A]">Gunakan akun resmi sekolah (OIDC). CMS hanya bisa diakses dari jaringan sekolah atau VPN.</p>
+            <button type="button" data-action="nav" data-screen="entries" class="btn-touch w-full rounded-lg bg-[#00305E] text-white font-semibold text-sm cursor-pointer">Masuk dengan akun sekolah</button>
+            <div class="rounded-lg bg-[#FFF4D6] border border-[#EE922E]/50 p-3 text-xs text-[#5C3D00]">
+              Jika sesi berakhir (401), sistem akan mengarahkan kembali ke halaman ini untuk masuk ulang.
+            </div>
+          `}
+        </div>
+      </div>`;
+  }
+
+  function renderEntries(){
+    const cardMode = state.width === 1024;
+    const rows = ENTRIES.filter(e => state.filterStatus === "all" || e.status === state.filterStatus);
+    return `
+      <div class="flex">
+        ${sidebar("entries")}
+        <div class="flex-1 min-w-0">
+          ${topbar()}
+          <main class="p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-2xl font-bold text-[#00305E]">Daftar Entri ${cardMode ? "(Mode Kartu 1024 px)" : ""}</h1>
+                <p class="text-xs text-[#526179]">Status kanal dipisah untuk Standing TV, Galeri HP, dan Pencarian Nama (P1).</p>
+              </div>
+              <button type="button" data-action="nav" data-screen="draft" class="btn-touch px-4 rounded-lg bg-[#00305E] text-white text-sm font-semibold cursor-pointer">+ Buat draf baru</button>
+            </div>
+
+            <div class="flex flex-wrap gap-2 text-xs">
+              ${["all","Tayang","Menunggu review","Draf"].map(st => `
+                <button type="button" data-action="filterStatus" data-val="${st}"
+                  class="btn-touch px-3.5 rounded-full font-semibold cursor-pointer border ${state.filterStatus === st ? "bg-[#00305E] text-white border-[#00305E]" : "bg-white text-[#24334A] border-[#C8D8EA]"}">
+                  ${st === "all" ? "Semua status" : st}
+                </button>
+              `).join("")}
+            </div>
+
+            ${cardMode ? `
+              <div class="space-y-3">
+                ${rows.map(r => `
+                  <div class="bg-white border border-[#C8D8EA] rounded-xl p-4 space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                      <div>
+                        <h2 class="font-bold text-base text-[#00305E]">${esc(r.title)}</h2>
+                        <p class="text-xs text-[#526179]">${esc(r.col)} · ${r.ver} · ${r.langOk ? "EN & ID lengkap" : "ID belum lengkap"}</p>
+                      </div>
+                      <div class="flex gap-2">
+                        <button type="button" data-action="nav" data-screen="${r.status === "Menunggu review" && state.role === "publisher" ? "review" : "draft"}"
+                          class="btn-touch px-3 rounded-lg bg-[#00305E] text-white text-xs font-semibold cursor-pointer">
+                          ${r.status === "Menunggu review" && state.role === "publisher" ? "Tinjau" : "Edit draf"}
+                        </button>
+                        ${r.status === "Tayang" && state.role === "publisher" ? `
+                          <button type="button" data-action="nav" data-screen="revoke" class="btn-touch px-3 rounded-lg border border-[#B42318] text-[#B42318] text-xs font-semibold cursor-pointer">Tarik tayang</button>
+                        ` : ``}
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 text-xs">
+                      <span class="px-3 py-1 rounded-full border ${r.tv === "Tayang" ? "bg-[#E3F7ED] border-[#1B7A4B]/50 text-[#125E38]" : "bg-[#F3F6FA] border-[#C8D8EA] text-[#24334A]"} font-semibold">Standing TV: ${esc(r.tv)}</span>
+                      <span class="px-3 py-1 rounded-full border ${r.hp === "Tayang" ? "bg-[#E3F7ED] border-[#1B7A4B]/50 text-[#125E38]" : "bg-[#F3F6FA] border-[#C8D8EA] text-[#24334A]"} font-semibold">Galeri HP: ${esc(r.hp)}</span>
+                      <span class="px-3 py-1 rounded-full border bg-[#F3F6FA] border-[#C8D8EA] text-[#526179] font-semibold">Cari Nama (P1): ${esc(r.p1)}</span>
+                    </div>
+                  </div>
+                `).join("")}
+              </div>
+            ` : `
+              <div class="bg-white border border-[#C8D8EA] rounded-xl overflow-hidden">
+                <table class="w-full text-left text-sm">
+                  <thead class="bg-[#F3F6FA] text-xs uppercase text-[#526179] border-b border-[#C8D8EA]">
+                    <tr>
+                      <th class="py-3 px-4">Judul & Koleksi</th>
+                      <th class="py-3 px-4">Dwibahasa</th>
+                      <th class="py-3 px-4">Standing TV</th>
+                      <th class="py-3 px-4">Galeri HP</th>
+                      <th class="py-3 px-4">Cari Nama (P1)</th>
+                      <th class="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#E4ECF5]">
+                    ${rows.map(r => `
+                      <tr>
+                        <td class="py-3.5 px-4">
+                          <p class="font-bold text-[#00305E]">${esc(r.title)}</p>
+                          <p class="text-xs text-[#526179]">${esc(r.col)} · ${r.ver}</p>
+                        </td>
+                        <td class="py-3.5 px-4 text-xs font-semibold ${r.langOk ? "text-[#125E38]" : "text-[#B42318]"}">${r.langOk ? "✓ EN & ID" : "! ID kosong"}</td>
+                        <td class="py-3.5 px-4 text-xs font-semibold">${esc(r.tv)}</td>
+                        <td class="py-3.5 px-4 text-xs font-semibold">${esc(r.hp)}</td>
+                        <td class="py-3.5 px-4 text-xs text-[#526179]">${esc(r.p1)}</td>
+                        <td class="py-3.5 px-4 text-right space-x-2">
+                          <button type="button" data-action="nav" data-screen="${r.status === "Menunggu review" && state.role === "publisher" ? "review" : "draft"}"
+                            class="btn-touch px-3 rounded-lg bg-[#00305E] text-white text-xs font-semibold cursor-pointer">
+                            ${r.status === "Menunggu review" && state.role === "publisher" ? "Tinjau" : "Edit draf"}
+                          </button>
+                          ${r.status === "Tayang" && state.role === "publisher" ? `
+                            <button type="button" data-action="nav" data-screen="revoke" class="btn-touch px-3 rounded-lg border border-[#B42318] text-[#B42318] text-xs font-semibold cursor-pointer">Tarik tayang</button>
+                          ` : ``}
+                        </td>
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </main>
+        </div>
+      </div>`;
+  }
+
+  function renderDraft(showConflict409){
+    const bothFilled = state.titleEn.trim() && state.titleId.trim() && state.tvSumEn.trim() && state.tvSumId.trim();
+    return `
+      <div class="flex relative">
+        ${sidebar("entries")}
+        <div class="flex-1 min-w-0">
+          ${topbar()}
+          <main class="p-6 space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 class="text-2xl font-bold text-[#00305E]">Edit Draf Dwibahasa (EN & ID)</h1>
+                <p class="text-xs text-[#526179]">Aturan BR-02: Kolom Inggris dan Indonesia wajib diisi lengkap sebelum Ajukan review.</p>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" data-action="nav" data-screen="conflict409" class="btn-touch px-3.5 rounded-lg border border-[#EE922E] bg-[#FFF4D6] text-[#5C3D00] text-xs font-semibold cursor-pointer">Simulasi Konflik 409</button>
+                <button type="button" data-action="submitReview" class="btn-touch px-4 rounded-lg bg-[#00305E] text-white text-xs font-semibold cursor-pointer">Ajukan review</button>
+              </div>
+            </div>
+
+            ${state.validationMsg ? `
+              <div class="rounded-xl p-3.5 text-xs font-semibold ${bothFilled ? "bg-[#E3F7ED] text-[#125E38] border border-[#1B7A4B]/40" : "bg-[#FEE4E2] text-[#B42318] border border-[#B42318]/40"}">
+                ${esc(state.validationMsg)}
+              </div>
+            ` : ``}
+
+            <div class="grid ${state.width === 1024 ? "grid-cols-1" : "grid-cols-2"} gap-4">
+              <div class="bg-white border border-[#C8D8EA] rounded-xl p-5 space-y-3">
+                <span class="inline-block px-2.5 py-0.5 rounded bg-[#00305E] text-white text-xs font-bold">English (EN) · Wajib</span>
+                <label class="block space-y-1 text-xs">
+                  <span class="font-bold text-[#00305E]">Title (EN) *</span>
+                  <input id="inTitleEn" type="text" value="${esc(state.titleEn)}" class="w-full rounded-lg border border-[#C8D8EA] px-3 py-2 text-sm text-[#00305E]" />
+                </label>
+                <label class="block space-y-1 text-xs">
+                  <span class="font-bold text-[#00305E]">Standing TV Short Summary (<=120 chars) *</span>
+                  <textarea id="inSumEn" rows="3" class="w-full rounded-lg border border-[#C8D8EA] px-3 py-2 text-sm text-[#00305E]">${esc(state.tvSumEn)}</textarea>
+                </label>
+              </div>
+
+              <div class="bg-white border ${!state.tvSumId.trim() ? "border-[#B42318]" : "border-[#C8D8EA]"} rounded-xl p-5 space-y-3">
+                <span class="inline-block px-2.5 py-0.5 rounded bg-[#F2B04A] text-[#001F3F] text-xs font-bold">Bahasa Indonesia (ID) · Wajib</span>
+                <label class="block space-y-1 text-xs">
+                  <span class="font-bold text-[#00305E]">Judul (ID) *</span>
+                  <input id="inTitleId" type="text" value="${esc(state.titleId)}" class="w-full rounded-lg border border-[#C8D8EA] px-3 py-2 text-sm text-[#00305E]" />
+                </label>
+                <label class="block space-y-1 text-xs">
+                  <span class="font-bold text-[#00305E]">Ringkasan Pendek Standing TV (<=120 kar) *</span>
+                  <textarea id="inSumId" rows="3" placeholder="Isi ringkasan Bahasa Indonesia di sini…" class="w-full rounded-lg border border-[#C8D8EA] px-3 py-2 text-sm text-[#00305E]">${esc(state.tvSumId)}</textarea>
+                </label>
+              </div>
+            </div>
+          </main>
+        </div>
+
+        ${showConflict409 ? `
+          <div class="fixed inset-0 bg-[#00305E]/55 grid place-items-center p-4 z-50">
+            <div role="dialog" aria-modal="true" class="w-full max-w-[560px] bg-white rounded-2xl p-7 space-y-4 shadow-2xl">
+              <span class="inline-block px-3 py-1 rounded-full bg-[#FFF4D6] border border-[#EE922E]/60 text-[#8A5300] text-xs font-bold">409 · Konflik simpan</span>
+              <h2 class="text-xl font-bold text-[#00305E]">Versi terbaru ditemukan di server</h2>
+              <p class="text-sm text-[#24334A]">Staf lain baru saja menyimpan perubahan lebih baru (versi 3) saat Anda mengedit versi 2. Perubahan lokal Anda masih aman di layar dan belum dihapus.</p>
+              <div class="rounded-xl bg-[#F3F6FA] border border-[#C8D8EA] p-4 text-xs text-[#24334A] space-y-1">
+                <p class="font-bold text-[#00305E]">Pilihan tindakan:</p>
+                <p>• Salin teks terjemahan Anda dulu jika perlu sebelum memuat versi terbaru.</p>
+              </div>
+              <div class="flex flex-wrap justify-end gap-2 pt-1">
+                <button type="button" data-action="nav" data-screen="draft" class="btn-touch px-4 rounded-lg border border-[#00305E] text-[#00305E] text-xs font-semibold cursor-pointer">Tutup & salin teks dulu</button>
+                <button type="button" data-action="loadLatest" class="btn-touch px-4 rounded-lg bg-[#00305E] text-white text-xs font-semibold cursor-pointer">Muat versi terbaru</button>
+              </div>
+            </div>
+          </div>
+        ` : ``}
+      </div>`;
+  }
+
+  function renderReview(){
+    const isEditor = state.role === "editor";
+    return `
+      <div class="flex">
+        ${sidebar("entries")}
+        <div class="flex-1 min-w-0">
+          ${topbar()}
+          <main class="p-6 space-y-5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h1 class="text-2xl font-bold text-[#00305E]">Review & Izin Per Kanal (Publisher)</h1>
+                <p class="text-xs text-[#526179]">Class of 2005 · Graduation Photos (Status: Menunggu review · EN & ID lengkap)</p>
+              </div>
+              <button type="button" data-action="nav" data-screen="entries" class="btn-touch px-3.5 rounded-lg border border-[#C8D8EA] bg-white text-xs font-semibold cursor-pointer">Kembali ke daftar</button>
+            </div>
+            ${isEditor ? `
+              <div class="rounded-xl bg-[#FFF4D6] border border-[#EE922E] p-4 text-xs font-semibold text-[#5C3D00]">
+                Mode Editor (baca-saja): Hanya peran Publisher yang dapat menyetujui izin kanal dan menerbitkan entri (AC-06.3).
+              </div>
+            ` : ``}
+            <div class="bg-white border border-[#C8D8EA] rounded-xl p-5 space-y-4">
+              <div class="grid md:grid-cols-2 gap-4">
+                <div class="rounded-xl border border-[#C8D8EA] p-4 space-y-2">
+                  <p class="font-bold text-sm text-[#00305E]">1. Standing TV (Wajib saat terbit)</p>
+                  <label class="block text-xs space-y-1">
+                    <span class="text-[#526179]">Referensi bukti izin internal sekolah *</span>
+                    <input id="inEvKiosk" type="text" value="${esc(state.evidenceKiosk)}" ${isEditor ? "disabled" : ""} class="w-full rounded-lg border border-[#C8D8EA] px-3 py-2 text-sm" />
+                  </label>
+                </div>
+                <div class="rounded-xl border border-[#C8D8EA] p-4 space-y-2">
+                  <p class="font-bold text-sm text-[#00305E]">2. Galeri HP (Opsional)</p>
+                  <label class="block text-xs space-y-1">
+                    <span class="text-[#526179]">Referensi bukti izin Galeri HP</span>
+                    <input id="inEvGal" type="text" value="${esc(state.evidenceGallery)}" ${isEditor ? "disabled" : ""} placeholder="Kosong = tidak tayang di HP" class="w-full rounded-lg border border-[#C8D8EA] px-3 py-2 text-sm" />
+                  </label>
+                </div>
+              </div>
+              <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" data-action="nav" data-screen="draft" ${isEditor ? "disabled" : ""} class="btn-touch px-4 rounded-lg border border-[#00305E] text-[#00305E] text-xs font-semibold disabled:opacity-40 cursor-pointer">Kembalikan ke draf</button>
+                <button type="button" data-action="publish" ${isEditor ? "disabled" : ""} class="btn-touch px-5 rounded-lg bg-[#00305E] text-white text-xs font-semibold disabled:opacity-40 cursor-pointer">Terbitkan</button>
+              </div>
+              ${state.validationMsg ? `<p class="text-xs font-semibold text-[#125E38]">${esc(state.validationMsg)}</p>` : ``}
+            </div>
+          </main>
+        </div>
+      </div>`;
+  }
+
+  function renderPlaylist(){
+    return `
+      <div class="flex">
+        ${sidebar("playlist")}
+        <div class="flex-1 min-w-0">
+          ${topbar()}
+          <main class="p-6 space-y-4">
+            <h1 class="text-2xl font-bold text-[#00305E]">Playlist Mode Idle Standing TV</h1>
+            <p class="text-xs text-[#526179]">Hanya entri Published berizin Standing TV yang dapat masuk urutan slideshow (8 detik/slide).</p>
+            <div class="bg-white border border-[#C8D8EA] rounded-xl divide-y divide-[#E4ECF5]">
+              ${[
+                { pos:1, title:"The First Building, 1985", active:true },
+                { pos:2, title:"Founders & First Principal", active:true },
+                { pos:3, title:"Sports Day 1998 Highlights", active:false }
+              ].map(s => `
+                <div class="p-4 flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-lg bg-[#00305E] text-[#F2B04A] font-bold text-xs grid place-items-center">#${s.pos}</span>
+                    <span class="font-bold text-sm text-[#00305E]">${esc(s.title)}</span>
+                  </div>
+                  <span class="px-3 py-1 rounded-full text-xs font-semibold ${s.active ? "bg-[#E3F7ED] text-[#125E38]" : "bg-[#F3F6FA] text-[#526179]"}">${s.active ? "Aktif di Idle" : "Disembunyikan"}</span>
+                </div>
+              `).join("")}
+            </div>
+          </main>
+        </div>
+      </div>`;
+  }
+
+  function renderRevoke(){
+    return `
+      <div class="flex relative">
+        ${sidebar("entries")}
+        <div class="flex-1 min-w-0">
+          ${topbar()}
+          <div class="p-6 text-sm text-[#526179]">Latar Daftar Entri…</div>
+        </div>
+        <div class="fixed inset-0 bg-[#00305E]/55 grid place-items-center p-4 z-50">
+          <div role="dialog" aria-modal="true" class="w-full max-w-[560px] bg-white rounded-2xl p-7 space-y-4 shadow-2xl">
+            <h2 class="text-xl font-bold text-[#00305E]">Tarik “The First Building, 1985”?</h2>
+            <p class="text-xs font-semibold text-[#24334A]">Pilih cakupan penarikan (layar aktif bersih dalam <= 60 detik):</p>
+            <div class="space-y-2.5 text-xs">
+              <div class="rounded-xl border border-[#C8D8EA] p-3.5">
+                <p class="font-bold text-[#00305E]">Cabut dari Galeri HP saja</p>
+                <p class="text-[#526179]">Tetap tayang di Standing TV; hilang dari Galeri HP dalam <= 60 detik.</p>
+              </div>
+              <div class="rounded-xl border border-[#C8D8EA] p-3.5">
+                <p class="font-bold text-[#00305E]">Cabut dari Pencarian Nama (P1)</p>
+                <p class="text-[#526179]">Hanya menonaktifkan penemuan lewat pencarian nama.</p>
+              </div>
+              <div class="rounded-xl border-2 border-[#B42318] bg-[#FEF3F2] p-3.5">
+                <p class="font-bold text-[#B42318]">Tarik dari semua kanal & arsipkan (Standing TV + Galeri HP + Playlist)</p>
+                <p class="text-[#7A271A]">Seluruh izin ditutup, keluar dari playlist, layar aktif dibersihkan <= 60 detik.</p>
+              </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+              <button type="button" data-action="nav" data-screen="entries" class="btn-touch px-4 rounded-lg border border-[#C8D8EA] text-xs font-semibold cursor-pointer">Batal</button>
+              <button type="button" data-action="nav" data-screen="archive" class="btn-touch px-4 rounded-lg bg-[#B42318] text-white text-xs font-semibold cursor-pointer">Konfirmasi tarik tayang</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function renderArchive(){
+    const isEditor = state.role === "editor";
+    return `
+      <div class="flex">
+        ${sidebar("archive")}
+        <div class="flex-1 min-w-0">
+          ${topbar()}
+          <main class="p-6 space-y-4">
+            <h1 class="text-2xl font-bold text-[#00305E]">Arsip Entri (Publisher)</h1>
+            <div class="rounded-xl bg-[#FFF4D6] border border-[#EE922E]/60 p-3.5 text-xs font-semibold text-[#5C3D00]">
+              Aturan AC-08.6: Memulihkan entri arsip ke Draf menaikkan versi konten (+1) dan membutuhkan review serta bukti izin baru sebelum tayang.
+            </div>
+            <div class="bg-white border border-[#C8D8EA] rounded-xl divide-y divide-[#E4ECF5]">
+              ${ARCHIVE.map(a => `
+                <div class="p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p class="font-bold text-sm text-[#00305E]">${esc(a.title)} <span class="ml-1 px-2 py-0.5 rounded-full bg-[#E8EFF7] text-xs">${a.ver} → +1</span></p>
+                    <p class="text-xs text-[#526179]">${esc(a.col)} · Diarsipkan ${a.date} · Alasan: ${esc(a.reason)}</p>
+                  </div>
+                  <button type="button" data-action="nav" data-screen="draft" ${isEditor ? "disabled" : ""}
+                    class="btn-touch px-4 rounded-lg bg-[#00305E] text-white text-xs font-semibold disabled:opacity-40 cursor-pointer">
+                    Pulihkan sebagai draf
+                  </button>
+                </div>
+              `).join("")}
+            </div>
+          </main>
+        </div>
+      </div>`;
+  }
+
+  const ANNO = {
+    login: "CMS-01: Login tunggal akun resmi sekolah (OIDC) pada jaringan privat/VPN. Menampilkan pesan jelas jika sesi berakhir (401).",
+    error403: "CMS-08 (AC-06.2): Akun OIDC valid tetapi belum terdaftar/nonaktif di staff_users -> tolak 403 dan arahkan ke IT sekolah.",
+    entries: "CMS-02 (1440 px tabel) & CMS-10 (1024 px mode kartu): status Standing TV, Galeri HP, dan Cari Nama (P1) ditampilkan terpisah.",
+    draft: "CMS-03 (BR-02 / Q-01): Input EN & ID berdampingan dan wajib diisi keduanya sebelum tombol Ajukan review berhasil.",
+    conflict409: "CMS-09 (AC-07.5): Optimistic locking 409 CONFLICT menjaga input lokal tetap di layar sambil menawarkan Muat versi terbaru.",
+    review: "CMS-04 (AC-08.1/08.2): Khusus Publisher. Wajib bukti izin Standing TV; bukti Galeri HP opsional.",
+    playlist: "CMS-05 (US-09): Pengaturan urutan & status aktif slideshow mode idle Standing TV.",
+    revoke: "CMS-06 (BR-04 / AC-08.5): Konfirmasi dampak per kanal dengan batas bersih layar aktif <= 60 detik.",
+    archive: "CMS-07 (AC-08.6): Pulihkan sebagai draf menaikkan content_version +1 tanpa publikasi otomatis."
+  };
+
+  function paint(){
+    const el = document.getElementById("cmsCanvas");
+    el.style.width = state.width + "px";
+    let html = "";
+    if (state.screen === "login") html = renderLogin(false);
+    else if (state.screen === "error403") html = renderLogin(true);
+    else if (state.screen === "entries") html = renderEntries();
+    else if (state.screen === "draft") html = renderDraft(false);
+    else if (state.screen === "conflict409") html = renderDraft(true);
+    else if (state.screen === "review") html = renderReview();
+    else if (state.screen === "playlist") html = renderPlaylist();
+    else if (state.screen === "revoke") html = renderRevoke();
+    else if (state.screen === "archive") html = renderArchive();
+    el.innerHTML = html;
+    document.getElementById("ctrlRole").value = state.role;
+    document.getElementById("ctrlWidth").value = String(state.width);
+    document.getElementById("ctrlScreen").value = state.screen;
+    document.getElementById("annoDetail").textContent = ANNO[state.screen] || "";
+    document.getElementById("statusBanner").textContent = `${state.width} px · ${state.role.toUpperCase()}`;
+  }
+
+  document.getElementById("cmsCanvas").addEventListener("input", (ev) => {
+    if (ev.target.id === "inTitleEn") state.titleEn = ev.target.value;
+    if (ev.target.id === "inTitleId") state.titleId = ev.target.value;
+    if (ev.target.id === "inSumEn") state.tvSumEn = ev.target.value;
+    if (ev.target.id === "inSumId") state.tvSumId = ev.target.value;
+    if (ev.target.id === "inEvKiosk") state.evidenceKiosk = ev.target.value;
+    if (ev.target.id === "inEvGal") state.evidenceGallery = ev.target.value;
+  });
+
+  document.getElementById("cmsCanvas").addEventListener("click", (ev) => {
+    const el = ev.target.closest("[data-action]");
+    if (!el) return;
+    const a = el.dataset.action;
+    if (a === "nav") { state.validationMsg = ""; state.screen = el.dataset.screen; }
+    else if (a === "filterStatus") { state.filterStatus = el.dataset.val; }
+    else if (a === "submitReview") {
+      if (!state.titleEn.trim() || !state.titleId.trim() || !state.tvSumEn.trim() || !state.tvSumId.trim()) {
+        state.validationMsg = "422 VALIDATION_ERROR: Kedua bahasa (EN dan ID) wajib diisi lengkap sebelum Ajukan review.";
+      } else {
+        state.validationMsg = "Berhasil diajukan (status: in_review). Tampilan menjadi baca-saja untuk Editor.";
+      }
+    }
+    else if (a === "loadLatest") {
+      state.tvSumId = "Dua belas ruang kelas perintis dibuka pada Juli 1985 di sekeliling halaman tengah.";
+      state.validationMsg = "Versi terbaru (v3) berhasil dimuat.";
+      state.screen = "draft";
+    }
+    else if (a === "publish") {
+      if (!state.evidenceKiosk.trim()) {
+        state.validationMsg = "422 PUBLISH_BLOCKED: Bukti izin Standing TV wajib diisi.";
+      } else {
+        state.validationMsg = "Entri berhasil diterbitkan dan dicatat di audit_events.";
+      }
+    }
+    paint();
+  });
+
+  document.getElementById("ctrlRole").addEventListener("change", (e) => { state.role = e.target.value; state.validationMsg = ""; paint(); });
+  document.getElementById("ctrlWidth").addEventListener("change", (e) => { state.width = Number(e.target.value); paint(); });
+  document.getElementById("ctrlScreen").addEventListener("change", (e) => { state.screen = e.target.value; state.validationMsg = ""; paint(); });
+
+  paint();
+})();
+</script>
+</body>
+</html>
