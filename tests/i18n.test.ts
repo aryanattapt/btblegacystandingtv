@@ -29,6 +29,7 @@ describe("bahasa (BR-02 & AC-04)", () => {
   it("menerjemahkan label navigasi utama", () => {
     expect(getDictionary("en").navHome).toBe("Home");
     expect(getDictionary("id").navHome).toBe("Beranda");
-    expect(getDictionary("id").homeCollectionCount(5)).toBe("5 koleksi");
+    expect(getDictionary("id").homeCollectionUnit).toBe("koleksi");
+    expect(getDictionary("en").homeCollectionUnit).toBe("collections");
   });
 });

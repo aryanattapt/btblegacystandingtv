@@ -54,7 +54,7 @@ export function IdleScreen({ mode, slides, dictionary, schoolName, galleryUrl }:
           <BtbMark className="h-40 w-auto" />
           <p className="font-display text-5xl">{schoolName}</p>
           <p className="font-script text-4xl text-[color:#F2B04A]">Our People. Our Journey.</p>
-          <p className="max-w-2xl font-sans text-xl text-[color:#C9D8E8]">{dictionary.errorHint}</p>
+          <p className="max-w-2xl font-sans text-xl text-[color:#C9D8E8]">{dictionary.idlePreparing}</p>
         </section>
       )}
 

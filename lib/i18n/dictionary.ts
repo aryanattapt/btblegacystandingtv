@@ -5,10 +5,11 @@ export interface Dictionary {
   readonly idleScanHint: string;
   readonly idleScanDisabled: string;
   readonly idleNowShowing: string;
+  readonly idlePreparing: string;
   readonly homeEyebrow: string;
   readonly homeTitle: string;
   readonly homeSubtitle: string;
-  readonly homeCollectionCount: (count: number) => string;
+  readonly homeCollectionUnit: string;
   readonly menuEmpty: string;
   readonly menuEmptyHint: string;
   readonly menuBack: string;
@@ -31,10 +32,11 @@ const en: Dictionary = {
   idleScanHint: "Scan to open the gallery on your phone",
   idleScanDisabled: "Gallery on phone is temporarily unavailable",
   idleNowShowing: "Now showing",
+  idlePreparing: "Preparing the archive for you",
   homeEyebrow: "BTB School · Est. 1986",
   homeTitle: "Our People. Our Journey.",
   homeSubtitle: "Choose a chapter to explore",
-  homeCollectionCount: (count) => `${count} collections`,
+  homeCollectionUnit: "collections",
   menuEmpty: "No stories published here yet",
   menuEmptyHint: "This collection will be available once the school publishes it.",
   menuBack: "Back to Home",
@@ -57,10 +59,11 @@ const id: Dictionary = {
   idleScanHint: "Pindai untuk membuka galeri di HP Anda",
   idleScanDisabled: "Galeri di HP sedang tidak tersedia",
   idleNowShowing: "Sedang tayang",
+  idlePreparing: "Menyiapkan arsip untuk Anda",
   homeEyebrow: "BTB School · Berdiri sejak 1986",
   homeTitle: "Kisah Kami, Perjalanan Kita.",
   homeSubtitle: "Pilih bab untuk dijelajahi",
-  homeCollectionCount: (count) => `${count} koleksi`,
+  homeCollectionUnit: "koleksi",
   menuEmpty: "Belum ada cerita yang diterbitkan di sini",
   menuEmptyHint: "Koleksi ini akan tersedia setelah sekolah menerbitkannya.",
   menuBack: "Kembali ke Beranda",

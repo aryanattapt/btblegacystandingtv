@@ -17,23 +17,25 @@ export function MenuCard({ menu, locale, dictionary }: MenuCardProps) {
     <Link
       href={`/kiosk/menu/${menu.slug}?lang=${locale}`}
       data-kiosk-control="true"
-      className="group flex flex-col justify-between gap-3 rounded-[30px] border border-line bg-card p-7 shadow-[0_18px_40px_-32px_rgba(0,48,94,0.55)] transition-transform hover:-translate-y-1 focus-visible:-translate-y-1"
+      className="group flex h-full w-full flex-col gap-3 rounded-[30px] border border-line bg-card p-7 shadow-[0_18px_40px_-32px_rgba(0,48,94,0.55)] transition-transform hover:-translate-y-1 focus-visible:-translate-y-1"
     >
       <div className="flex items-start justify-between gap-4">
         <span className="font-display text-2xl text-gold-ink">
           {String(menu.order).padStart(2, "0")}
         </span>
         <span className="rounded-full border border-line px-3 py-1 font-sans text-xs font-bold uppercase tracking-[0.12em] text-ink-muted">
-          {dictionary.homeCollectionCount(shownCollections.length)}
+          {shownCollections.length} {dictionary.homeCollectionUnit}
         </span>
       </div>
 
-      <h2 className="font-display text-3xl leading-tight text-navy">{menu.title[locale]}</h2>
-      <p className="font-sans text-base leading-snug text-ink-muted">{menu.tagline[locale]}</p>
+      <div className="space-y-2">
+        <h2 className="font-display text-3xl leading-tight text-navy">{menu.title[locale]}</h2>
+        <p className="font-sans text-base leading-snug text-ink-muted">{menu.tagline[locale]}</p>
+      </div>
 
       <span
         aria-hidden="true"
-        className="mt-1 inline-flex h-12 w-12 items-center justify-center rounded-full bg-navy text-xl text-gold transition-colors group-hover:bg-navy-soft"
+        className="mt-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-navy text-xl text-gold transition-colors group-hover:bg-navy-soft"
       >
         →
       </span>

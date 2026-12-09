@@ -27,7 +27,7 @@ export default async function MenuPage({ params, searchParams }: MenuPageProps) 
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas">
-      <KioskHeader locale={locale} eyebrow={dictionary.navHome} schoolName={schoolName} />
+      <KioskHeader locale={locale} eyebrow="BTB Legacy" schoolName={schoolName} />
 
       <main className="flex-1 px-10 py-8">
         <p className="font-sans text-sm font-bold uppercase tracking-[0.22em] text-gold-ink">
