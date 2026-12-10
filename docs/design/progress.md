@@ -21,7 +21,11 @@ Angka halaman 02 dan 03 berasal dari pemeriksaan sebelumnya (tidak disentuh di r
 - Kanvas kertas arsip krem `#FBF7EE`, header gelombang navy `#0B2D52` dengan garis emas `#F2B04A`.
 - Font: judul DM Serif Display, tagline Dancing Script, isi Plus Jakarta Sans.
 - Toggle bahasa: aktif oranye `#ee922e` dengan teks `#002449`; tidak aktif tanpa isi dengan teks `#b8cbe0`.
-- Lambang perisai BTB + "BTB School". Target sentuh >= 96 px.
+- **Logo resmi (diganti 2026-12-09):** gambar `LOGOBTB-EN.png` (versi putih, 3279x621 px, rasio 5,28:1; file sumber di `E:\Client Projects\BTB Standing TV\LOGOBTB-EN.png`). Menggantikan lambang perisai buatan dan teks "BTB School" di halaman TV.
+  - Header semua layar TV: satu persegi panjang berisi gambar logo, 380x72 px, di komponen `TV / TV Header` (Design System). Perubahan di komponen utama otomatis berlaku di 60 layar, termasuk 10 layar ID.
+  - `TV-01` Idle: logo 440x83 px di tengah atas. `TV-13` Layar merek: logo 640x121 px.
+  - Logo versi putih hanya terbaca di latar gelap. Halaman `02 Galeri HP` dan `03 CMS Staf` (latar terang) **belum diganti**; butuh versi logo untuk latar terang (berwarna atau gelap) dari klien/user.
+  - Hanya ada versi EN; layar ID memakai logo yang sama.
 - **Perhatian:** `docs/design/DESIGN.md` masih mencatat tema full navy dan belum diselaraskan dengan gaya ini.
 
 ## 3. Struktur layar Standing TV
@@ -89,6 +93,10 @@ Glosarium yang dipakai:
 7. Prototype HTML lokal (`docs/design/mockups`) belum disinkronkan dengan gaya baru.
 8. **G2 belum approved.**
 
+## 7b. Logo di Galeri HP dan CMS
+
+Logo kecil di HP (`HP-01`, `HP-07`) dan CMS (semua layar CMS, 40x40 px) masih placeholder lama. Menunggu logo untuk latar terang atau keputusan memakai versi berwarna.
+
 ## 8. Keputusan klien yang masih terbuka (bukan tugas desain)
 
 - D-02: penyedia OIDC dan domain tiap permukaan.
@@ -99,4 +107,6 @@ Glosarium yang dipakai:
 
 - Mengubah `text.characters` lewat plugin kadang tidak memperbarui tampilan kanvas dan ekspor (teks lama tetap tergambar). Solusi yang berhasil: ubah `growType` teks (mis. ke `fixed` atau `auto-height`), isi ulang `characters`, lalu kembalikan `growType` aslinya pada panggilan terpisah.
 - Kloning puluhan papan dalam satu panggilan membuat Penpot macet ("Page Unresponsive"). Kerjakan per batch kecil (sekitar 10 papan).
+- Memasukkan gambar ke Penpot: `uploadMediaUrl` gagal untuk alamat lokal (backend Penpot yang mengunduh). Cara yang berhasil: salin gambar ke clipboard (format PNG, alpha terjaga), tempel di kanvas, lalu pakai `fills[0].fillImage`-nya untuk persegi panjang lain. Hapus gambar tempelan dan bentuk sisa dari root halaman supaya layar awal tetap paling atas di Layers.
+- Header TV adalah salinan komponen (`TV Header`): struktur tidak bisa diubah di salinan, ubah di komponen utama pada halaman `00 Design System` (halaman itu harus sedang aktif).
 - Tab Penpot bisa ter-suspend sehingga MCP terputus; fokuskan tab untuk membangunkan.
