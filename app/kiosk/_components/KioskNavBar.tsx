@@ -18,8 +18,8 @@ interface NavItem {
 }
 
 /**
- * Bilah navigasi bawah: 5 tombol setinggi 148 px pada layar 1920
- * (seluruh kontrol di 2/3 bawah layar sesuai AC-02.1).
+ * Bilah navigasi bawah: 5 tombol, masing-masing minimal 96 px (AC-02.1).
+ * Bilah berada di dasar layar, sehingga seluruh kontrolnya berada di 2/3 bawah.
  */
 export function KioskNavBar({ locale, dictionary, currentPath, backHref }: KioskNavBarProps) {
   const items: readonly NavItem[] = [
@@ -30,7 +30,7 @@ export function KioskNavBar({ locale, dictionary, currentPath, backHref }: Kiosk
       disabledHint: backHref ? undefined : dictionary.navBackDisabled,
     },
     { key: "home", label: dictionary.navHome, href: `/kiosk?lang=${locale}` },
-    { key: "find-year", label: dictionary.navFindYear, disabledHint: dictionary.comingSoon },
+    { key: "find-year", label: dictionary.navFindYear, href: `/kiosk/year?lang=${locale}` },
     { key: "on-phone", label: dictionary.navOnPhone, disabledHint: dictionary.comingSoon },
     {
       key: "language",
@@ -46,7 +46,7 @@ export function KioskNavBar({ locale, dictionary, currentPath, backHref }: Kiosk
     >
       {items.map((item) => {
         const shared =
-          "flex min-h-[4.5rem] flex-col items-center justify-center rounded-[22px] px-2 text-center font-sans text-base font-bold uppercase tracking-[0.08em]";
+          "flex min-h-24 flex-col items-center justify-center rounded-[22px] px-2 text-center font-sans text-base font-bold uppercase tracking-[0.08em]";
 
         if (!item.href) {
           return (

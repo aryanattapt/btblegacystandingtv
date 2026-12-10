@@ -48,7 +48,7 @@ export function MediaFrame({ src, alt, unavailableLabel, retryLabel }: MediaFram
           type="button"
           onClick={() => dispatch({ type: "retry" })}
           data-kiosk-control="true"
-          className="min-h-[5rem] rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA]"
+          className="min-h-24 rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA]"
         >
           {retryLabel}
         </button>

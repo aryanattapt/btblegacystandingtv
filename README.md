@@ -27,7 +27,10 @@ Perintah lengkap ada di [docs/COMMANDS.md](docs/COMMANDS.md).
 - **Home 6 menu** (`/kiosk`): kartu kategori urut sesuai katalog P0, jumlah koleksi, target sentuh besar, bilah navigasi bawah.
 - **Daftar koleksi** (`/kiosk/menu/[slug]`): baris koleksi per menu, termasuk penanda `P1` untuk Then & Now dan state kosong.
 - **Dwibahasa EN/ID**: `?lang=id` menukar label antarmuka dan judul konten tanpa memindahkan halaman.
-- **State layar**: loading, error dengan tombol coba lagi, dan halaman tidak ditemukan.
+- **Find Your Year** (`/kiosk/year`): daftar angkatan yang punya entri tayang, lalu halaman angkatan (`/kiosk/year/2006`) yang mengelompokkan materi per koleksi.
+- **Reset idle** (BR-06): 60 detik tanpa sentuhan memunculkan dialog "Still exploring?" dengan hitung mundur 10 detik. Tanpa respons, TV kembali ke `/kiosk/idle` dan seluruh state di memori dihapus.
+- **Zona sentuh** (AC-02.1): header dan judul di sepertiga atas, kontrol di dua pertiga bawah, semua tombol minimal 96 px.
+- **State layar**: loading, error dengan tombol coba lagi, entri tidak tersedia (kembali ke Home dalam 5 detik), dan halaman tidak ditemukan.
 
 ## Struktur
 
@@ -50,4 +53,6 @@ docs/                  Spesifikasi, desain, alur, dan perintah project
 
 ## Belum Dikerjakan
 
-Galeri HP, CMS staf, Playlist dari CMS, Find Your Year, album & detail entri, autentikasi OIDC, dan lapisan PostgreSQL.
+Galeri HP (route `/gallery`), CMS staf, playlist dari CMS, QR (menunggu persetujuan pustaka QR), foto asli di idle dan detail (menunggu D-04), template Profil, Prestasi, dan Tokoh (TV-43 sampai TV-45), Then & Now dan pencarian nama (P1), autentikasi OIDC, dan lapisan PostgreSQL.
+
+Catatan: halaman Galeri HP saat ini masih berada di `/kiosk/*`. Route `/gallery` belum dibuat.

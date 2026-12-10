@@ -2,7 +2,14 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { saveScrollPosition, takeScrollPosition, type KeyValueStore } from "@/lib/kiosk/scroll-memory";
+import { createMemoryStore } from "@/lib/kiosk/memory-store";
+import { saveScrollPosition, takeScrollPosition } from "@/lib/kiosk/scroll-memory";
+
+/**
+ * Posisi scroll disimpan di memori tab, bukan sessionStorage: kanal TV tidak boleh
+ * menyimpan state di browser (AC-02.3). Reset idle memuat ulang halaman dan menghapusnya.
+ */
+const scrollStore = createMemoryStore();
 
 export interface EntryCard {
   readonly id: string;
@@ -20,24 +27,13 @@ interface EntryGridProps {
   readonly scrollKey: string;
 }
 
-function sessionStore(): KeyValueStore | null {
-  try {
-    return window.sessionStorage;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * Daftar kartu koleksi. Posisi scroll disimpan saat kartu dibuka dan dipulihkan
  * ketika pengunjung kembali dengan Back, sehingga tidak perlu mencari ulang kartu.
  */
 export function EntryGrid({ entries, scrollKey }: EntryGridProps) {
   useEffect(() => {
-    const store = sessionStore();
-    if (!store) return;
-
-    const scrollY = takeScrollPosition(store, scrollKey);
+    const scrollY = takeScrollPosition(scrollStore, scrollKey);
     if (scrollY !== null) {
       window.scrollTo(0, scrollY);
     }
@@ -50,10 +46,7 @@ export function EntryGrid({ entries, scrollKey }: EntryGridProps) {
           <Link
             href={entry.href}
             data-kiosk-control="true"
-            onClick={() => {
-              const store = sessionStore();
-              if (store) saveScrollPosition(store, scrollKey, window.scrollY);
-            }}
+            onClick={() => saveScrollPosition(scrollStore, scrollKey, window.scrollY)}
             className="flex w-full flex-col gap-2 rounded-[26px] border border-line bg-card p-6 transition-transform hover:-translate-y-1 focus-visible:-translate-y-1"
           >
             <div className="flex items-center justify-between gap-3">

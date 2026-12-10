@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EntryGrid, type EntryCard } from "../../../_components/EntryGrid";
-import { KioskHeader } from "../../../_components/KioskHeader";
-import { KioskNavBar } from "../../../_components/KioskNavBar";
+import { TvScreen } from "../../../_components/TvScreen";
 import { getCatalogRepository } from "@/lib/catalog/repository";
 import { getContentRepository } from "@/lib/content/repository";
 import { filterByYear, listYears, parseYearParam, pickText } from "@/lib/content/filters";
@@ -61,15 +60,22 @@ export default async function CollectionPage({ params, searchParams }: Collectio
   });
 
   return (
-    <div className="flex min-h-screen flex-col bg-canvas">
-      <KioskHeader locale={locale} eyebrow={menu.title[locale]} schoolName={schoolName} />
-
-      <main className="flex flex-1 flex-col px-10 py-8">
-        <p className="font-sans text-sm font-bold uppercase tracking-[0.22em] text-gold-ink">
-          {isTimeline ? dictionary.timelineLabel : menu.title[locale]}
-        </p>
-        <h1 className="mt-2 font-display text-5xl leading-tight text-navy">{meta.title[locale]}</h1>
-
+    <TvScreen
+      locale={locale}
+      dictionary={dictionary}
+      eyebrow={menu.title[locale]}
+      schoolName={schoolName}
+      currentPath={collectionPath}
+      backHref={backHref}
+      title={
+        <>
+          <p className="font-sans text-sm font-bold uppercase tracking-[0.22em] text-gold-ink">
+            {isTimeline ? dictionary.timelineLabel : menu.title[locale]}
+          </p>
+          <h1 className="mt-2 font-display text-5xl leading-tight text-navy">{meta.title[locale]}</h1>
+        </>
+      }
+    >
         {entries.length === 0 ? (
           <div className="mt-8 rounded-[30px] border border-dashed border-line bg-card p-10 text-center">
             <p className="font-display text-3xl text-navy">{dictionary.menuEmpty}</p>
@@ -77,7 +83,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
             <Link
               href={backHref}
               data-kiosk-control="true"
-              className="mt-6 inline-flex min-h-[4.5rem] items-center justify-center rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA]"
+              className="mt-6 inline-flex min-h-24 items-center justify-center rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA]"
             >
               {dictionary.navBack}
             </Link>
@@ -100,7 +106,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
                 <Link
                   href={`${collectionPath}?lang=${locale}`}
                   data-kiosk-control="true"
-                  className="mt-6 inline-flex min-h-[4.5rem] items-center justify-center rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA]"
+                  className="mt-6 inline-flex min-h-24 items-center justify-center rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA]"
                 >
                   {dictionary.clearFilters}
                 </Link>
@@ -110,15 +116,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
             )}
           </>
         )}
-      </main>
-
-      <KioskNavBar
-        locale={locale}
-        dictionary={dictionary}
-        currentPath={collectionPath}
-        backHref={backHref}
-      />
-    </div>
+    </TvScreen>
   );
 }
 
@@ -133,7 +131,7 @@ interface YearFilterProps {
 /** AC-03.1 dan AC-03.2: satu pemilih angkatan; "All years" melepas filter tahun. */
 function YearFilter({ dictionary, locale, years, selected, basePath }: YearFilterProps) {
   const chipClass = (active: boolean) =>
-    `inline-flex min-h-[4.5rem] items-center rounded-[22px] px-6 font-sans text-lg font-bold ${
+    `inline-flex min-h-24 items-center rounded-[22px] px-6 font-sans text-lg font-bold ${
       active ? "bg-navy text-[color:#F7F3EA]" : "border border-navy text-navy"
     }`;
 

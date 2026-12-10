@@ -7,7 +7,7 @@ export default function NotFound() {
       <p className="font-sans text-xl text-ink-muted">This part of the archive is not available.</p>
       <Link
         href="/kiosk"
-        className="inline-flex min-h-[4rem] items-center justify-center rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA]"
+        className="inline-flex min-h-24 items-center justify-center rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA]"
       >
         Back to Home
       </Link>

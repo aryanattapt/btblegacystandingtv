@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { AlbumViewer } from "../../_components/AlbumViewer";
 import { KioskHeader } from "../../_components/KioskHeader";
 import { KioskNavBar } from "../../_components/KioskNavBar";
+import { ReturnHomeTimer } from "../../_components/ReturnHomeTimer";
 import { getCatalogRepository } from "@/lib/catalog/repository";
 import { getContentRepository } from "@/lib/content/repository";
 import { clampTvSummary } from "@/lib/content/ordering";
-import { parseFromParam, pickText } from "@/lib/content/filters";
+import { parseFromParam, parseYearOriginParam, pickText } from "@/lib/content/filters";
 import { formatTranslationFallback, getDictionary } from "@/lib/i18n/dictionary";
 import { resolveLocale } from "@/lib/i18n/locale";
 
@@ -27,19 +27,41 @@ export default async function EntryPage({ params, searchParams }: EntryPageProps
   const dictionary = getDictionary(locale);
   const entry = await getContentRepository().getEntry(id);
 
+  const schoolName = process.env.SCHOOL_NAME ?? "Bina Tunas Bangsa School";
+
   if (!entry) {
-    notFound();
+    // TV-12: entri yang dicabut atau tidak ada tidak menampilkan 404, tetapi layar status yang kembali ke Home.
+    return (
+      <div className="flex min-h-screen flex-col bg-canvas">
+        <KioskHeader locale={locale} eyebrow="BTB Legacy" schoolName={schoolName} />
+        <main className="flex flex-1 flex-col items-center justify-center gap-6 px-10 py-8 text-center">
+          <h1 className="font-display text-5xl leading-tight text-navy">
+            {dictionary.entryUnavailableTitle}
+          </h1>
+          <ReturnHomeTimer
+            homeHref={`/kiosk?lang=${locale}`}
+            hint={dictionary.entryUnavailableHint}
+            label={dictionary.navHome}
+          />
+        </main>
+        <KioskNavBar locale={locale} dictionary={dictionary} currentPath={`/kiosk/entry/${id}`} />
+      </div>
+    );
   }
 
   const menu = await getCatalogRepository().getMenu(entry.menuSlug);
   const meta = menu?.collections.find((item) => item.slug === entry.collectionSlug);
-  const schoolName = process.env.SCHOOL_NAME ?? "Bina Tunas Bangsa School";
 
   // AC-03.3: Back kembali ke koleksi asal dengan filter angkatan yang sedang dipilih.
+  // Bila dibuka dari Find Your Year, Back kembali ke halaman angkatan tersebut.
+  const yearOrigin = parseYearOriginParam(query.from);
   const from = parseFromParam(query.from) ?? `${entry.menuSlug}/${entry.collectionSlug}`;
   const yearRaw = Array.isArray(query.year) ? query.year[0] : query.year;
   const yearSuffix = yearRaw && /^\d{4}$/.test(yearRaw) ? `&year=${yearRaw}` : "";
-  const backHref = `/kiosk/menu/${from}?lang=${locale}${yearSuffix}`;
+  const backHref =
+    yearOrigin !== null
+      ? `/kiosk/year/${yearOrigin}?lang=${locale}`
+      : `/kiosk/menu/${from}?lang=${locale}${yearSuffix}`;
 
   const hasImages = entry.kind === "album" && entry.images.length > 0;
   const title = pickText(entry.title, locale);
@@ -84,7 +106,7 @@ export default async function EntryPage({ params, searchParams }: EntryPageProps
             <Link
               href={backHref}
               data-kiosk-control="true"
-              className="mt-6 inline-flex min-h-[4.5rem] items-center rounded-[22px] border border-navy px-8 font-sans text-lg font-bold text-navy"
+              className="mt-6 inline-flex min-h-24 items-center rounded-[22px] border border-navy px-8 font-sans text-lg font-bold text-navy"
             >
               {dictionary.entryBackToCollection}
             </Link>
