@@ -1,12 +1,22 @@
 import type { IdleSlide } from "./idle";
+import { getContentRepository } from "@/lib/content/repository";
+
+/** Jumlah maksimum slide mode idle sebelum berputar kembali. */
+export const IDLE_PLAYLIST_LIMIT = 8;
 
 /**
- * Playlist mode idle dibaca dari CMS (Publisher mengatur urutan slide).
- * Koleksi playlist belum ada di repo ini, jadi sampai lapisan data siap
- * fungsi ini mengembalikan daftar kosong dan layar merek yang tampil (AC-01.3).
+ * Playlist mode idle berasal dari entri album berizin kiosk yang ditandai
+ * Publisher di CMS. Sampai CMS ada, sumbernya data contoh.
  */
 export async function loadIdleSlides(): Promise<readonly IdleSlide[]> {
-  return [];
+  const entries = await getContentRepository().listPlaylist(IDLE_PLAYLIST_LIMIT);
+
+  return entries.map((entry) => ({
+    id: entry.id,
+    title: entry.title.en,
+    summary: entry.shortSummary.en,
+    imageUrl: null,
+  }));
 }
 
 /** Flag Galeri HP: default mati sesuai Spec G1 §3 dan BR-07. */

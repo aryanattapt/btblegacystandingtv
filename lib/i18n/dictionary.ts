@@ -25,6 +25,22 @@ export interface Dictionary {
   readonly p1Badge: string;
   readonly languageName: string;
   readonly comingSoon: string;
+  readonly entryBackToCollection: string;
+  readonly photosUnit: string;
+  readonly previousPhoto: string;
+  readonly nextPhoto: string;
+  readonly sampleBadge: string;
+  readonly timelineLabel: string;
+  readonly entryNoMedia: string;
+  readonly yearFilterLabel: string;
+  readonly allYears: string;
+  readonly clearFilters: string;
+  readonly noItemsForYear: string;
+  /** Berisi placeholder {language}; diisi lewat formatTranslationFallback. */
+  readonly translationFallback: string;
+  readonly swipeHint: string;
+  readonly mediaUnavailable: string;
+  readonly mediaRetry: string;
 }
 
 const en: Dictionary = {
@@ -52,6 +68,21 @@ const en: Dictionary = {
   p1Badge: "P1",
   languageName: "English",
   comingSoon: "Coming in the next release",
+  entryBackToCollection: "Back to collection",
+  photosUnit: "photos",
+  previousPhoto: "Previous photo",
+  nextPhoto: "Next photo",
+  sampleBadge: "Sample content",
+  timelineLabel: "Timeline",
+  entryNoMedia: "Photos for this story are not available yet",
+  yearFilterLabel: "Graduation year",
+  allYears: "All years",
+  clearFilters: "Clear filters",
+  noItemsForYear: "No items for this year",
+  translationFallback: "Shown in {language}: translation not available yet",
+  swipeHint: "Swipe or use the buttons to see more photos",
+  mediaUnavailable: "Media unavailable",
+  mediaRetry: "Try again",
 };
 
 const id: Dictionary = {
@@ -79,12 +110,35 @@ const id: Dictionary = {
   p1Badge: "P1",
   languageName: "Indonesia",
   comingSoon: "Hadir di rilis berikutnya",
+  entryBackToCollection: "Kembali ke koleksi",
+  photosUnit: "foto",
+  previousPhoto: "Foto sebelumnya",
+  nextPhoto: "Foto berikutnya",
+  sampleBadge: "Konten contoh",
+  timelineLabel: "Linimasa",
+  entryNoMedia: "Foto untuk cerita ini belum tersedia",
+  yearFilterLabel: "Angkatan",
+  allYears: "Semua angkatan",
+  clearFilters: "Hapus filter",
+  noItemsForYear: "Belum ada entri untuk angkatan ini",
+  translationFallback: "Ditampilkan dalam {language}: terjemahan belum tersedia",
+  swipeHint: "Geser atau gunakan tombol untuk melihat foto lain",
+  mediaUnavailable: "Media tidak tersedia",
+  mediaRetry: "Coba lagi",
 };
 
 const DICTIONARIES: Record<Locale, Dictionary> = { en, id };
 
 export function getDictionary(locale: Locale): Dictionary {
   return DICTIONARIES[locale] ?? DICTIONARIES[DEFAULT_LOCALE];
+}
+
+/** Pesan fallback bahasa (AC-04.4), dengan nama bahasa sumber dari kamus bahasa tersebut. */
+export function formatTranslationFallback(locale: Locale, fallbackLocale: Locale): string {
+  return getDictionary(locale).translationFallback.replace(
+    "{language}",
+    getDictionary(fallbackLocale).languageName,
+  );
 }
 
 export function nextLocale(locale: Locale): Locale {

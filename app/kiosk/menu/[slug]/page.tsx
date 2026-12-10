@@ -51,15 +51,19 @@ export default async function MenuPage({ params, searchParams }: MenuPageProps) 
           <ul className="mt-8 space-y-4">
             {menu.collections.map((collection) => (
               <li key={collection.slug}>
-                <div className="flex min-h-[5.5rem] items-center justify-between gap-6 rounded-[22px] border border-line bg-card px-7 py-5">
+                <Link
+                  href={`/kiosk/menu/${menu.slug}/${collection.slug}?lang=${locale}`}
+                  data-kiosk-control="true"
+                  className="flex min-h-[5.5rem] items-center justify-between gap-6 rounded-[22px] border border-line bg-card px-7 py-5 transition-transform hover:-translate-y-1 focus-visible:-translate-y-1"
+                >
                   <span className="font-display text-2xl text-navy">{collection.title[locale]}</span>
                   <span
                     aria-hidden="true"
                     className="font-sans text-sm font-bold uppercase tracking-[0.12em] text-gold-ink"
                   >
-                    {collection.p1 ? dictionary.p1Badge : "—"}
+                    {collection.p1 ? dictionary.p1Badge : "→"}
                   </span>
-                </div>
+                </Link>
               </li>
             ))}
           </ul>
