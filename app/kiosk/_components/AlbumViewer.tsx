@@ -90,7 +90,7 @@ export function AlbumViewer({ entry, images, dictionary, locale, backHref }: Alb
             onClick={() => go(-1)}
             data-kiosk-control="true"
             disabled={total < 2}
-            className="min-h-[5rem] rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA] disabled:opacity-40"
+            className="min-h-24 rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA] disabled:opacity-40"
           >
             ← {dictionary.previousPhoto}
           </button>
@@ -104,7 +104,7 @@ export function AlbumViewer({ entry, images, dictionary, locale, backHref }: Alb
             onClick={() => go(1)}
             data-kiosk-control="true"
             disabled={total < 2}
-            className="min-h-[5rem] rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA] disabled:opacity-40"
+            className="min-h-24 rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA] disabled:opacity-40"
           >
             {dictionary.nextPhoto} →
           </button>
@@ -118,7 +118,7 @@ export function AlbumViewer({ entry, images, dictionary, locale, backHref }: Alb
       <Link
         href={backHref}
         data-kiosk-control="true"
-        className="mt-4 inline-flex min-h-[4.5rem] items-center rounded-[22px] border border-navy px-8 font-sans text-lg font-bold text-navy"
+        className="mt-4 inline-flex min-h-24 items-center rounded-[22px] border border-navy px-8 font-sans text-lg font-bold text-navy"
       >
         {dictionary.entryBackToCollection}
       </Link>

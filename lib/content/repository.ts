@@ -11,6 +11,8 @@ export interface ContentRepository {
   getEntry(id: string): Promise<Entry | null>;
   /** Kandidat slide mode idle, sudah berurutan. */
   listPlaylist(limit: number): Promise<readonly Entry[]>;
+  /** Seluruh entri yang tayang di kanal TV, untuk daftar angkatan (AC-03.1). */
+  listAll(): Promise<readonly Entry[]>;
 }
 
 /**
@@ -44,6 +46,9 @@ export function createStaticContentRepository(
     async listPlaylist(limit) {
       if (limit <= 0) return [];
       return playlistSource.slice(0, limit);
+    },
+    async listAll() {
+      return entries;
     },
   };
 }

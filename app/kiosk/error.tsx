@@ -23,7 +23,7 @@ export default function KioskError({ reset }: KioskErrorProps) {
         type="button"
         onClick={reset}
         data-kiosk-control="true"
-        className="min-h-[5rem] rounded-[22px] bg-[color:#F2B04A] px-10 font-sans text-xl font-bold text-navy"
+        className="min-h-24 rounded-[22px] bg-[color:#F2B04A] px-10 font-sans text-xl font-bold text-navy"
       >
         Try again
       </button>
