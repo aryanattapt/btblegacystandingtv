@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import type { Dictionary } from "@/lib/i18n/dictionary";
 import type { Entry, EntryImage } from "@/lib/content/types";
+import { ArrowLeftIcon, ArrowRightIcon } from "./KioskIcons";
 import { MediaFrame } from "./MediaFrame";
 
 interface AlbumViewerProps {
@@ -11,17 +11,16 @@ interface AlbumViewerProps {
   readonly images: readonly EntryImage[];
   readonly dictionary: Dictionary;
   readonly locale: "en" | "id";
-  readonly backHref: string;
 }
 
 /** Jarak geser minimum (px) agar sentuhan kecil tidak dihitung sebagai pindah foto. */
 const SWIPE_THRESHOLD_PX = 48;
 
 /**
- * Pemutar album: Previous / Next, geser (AC-02.2), panah kiri-kanan, nomor foto, dan caption.
- * Tombol dibuat besar karena dipakai dari posisi berdiri (DESIGN.md §2).
+ * Pemutar album (Penpot TV-05): foto berbingkai putih dengan pita kertas, caption di bawah foto,
+ * lalu Previous / Next yang besar. Geser (AC-02.2) dan panah kiri-kanan tetap didukung.
  */
-export function AlbumViewer({ entry, images, dictionary, locale, backHref }: AlbumViewerProps) {
+export function AlbumViewer({ entry, images, dictionary, locale }: AlbumViewerProps) {
   const [index, setIndex] = useState(0);
   const total = images.length;
   const swipeStartX = useRef<number | null>(null);
@@ -60,68 +59,88 @@ export function AlbumViewer({ entry, images, dictionary, locale, backHref }: Alb
     go(delta < 0 ? 1 : -1);
   };
 
+  const photoCounter = dictionary.photoOf
+    .replace("{current}", String(index + 1))
+    .replace("{total}", String(total));
+
   return (
-    <div className="mt-6">
-      <div
-        role="group"
-        aria-roledescription="carousel"
-        aria-label={entry.title[locale]}
-        className="rounded-[30px] border border-line bg-card p-8"
-        onPointerDown={onPointerDown}
-        onPointerUp={onPointerUp}
-        onPointerCancel={() => {
-          swipeStartX.current = null;
-        }}
-        style={{ touchAction: "pan-y" }}
-      >
+    <div
+      role="group"
+      aria-roledescription="carousel"
+      aria-label={entry.title[locale]}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => {
+        swipeStartX.current = null;
+      }}
+      style={{ touchAction: "pan-y" }}
+      className="pt-7"
+    >
+      <div className="relative h-[600px] rounded-[24px] border-[18px] border-white bg-white shadow-[0_14px_32px_rgba(10,46,84,0.18)]">
         <MediaFrame
           key={active.id}
           src={active.src}
           alt={active.alt[locale]}
+          caption={active.caption[locale]}
           unavailableLabel={dictionary.mediaUnavailable}
+          unavailableBody={dictionary.mediaUnavailableBody}
           retryLabel={dictionary.mediaRetry}
+          frameClassName="h-full rounded-[6px]"
+          fit="contain"
         />
 
-        <p className="mt-4 font-sans text-lg text-ink">{active.caption[locale]}</p>
-
-        <div className="mt-5 flex items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => go(-1)}
-            data-kiosk-control="true"
-            disabled={total < 2}
-            className="min-h-24 rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA] disabled:opacity-40"
-          >
-            ← {dictionary.previousPhoto}
-          </button>
-
-          <p aria-live="polite" className="font-sans text-xl font-bold text-navy">
-            {index + 1} / {total} {dictionary.photosUnit}
-          </p>
-
-          <button
-            type="button"
-            onClick={() => go(1)}
-            data-kiosk-control="true"
-            disabled={total < 2}
-            className="min-h-24 rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA] disabled:opacity-40"
-          >
-            {dictionary.nextPhoto} →
-          </button>
-        </div>
-
-        {total > 1 && (
-          <p className="mt-4 text-center font-sans text-sm text-ink-muted">{dictionary.swipeHint}</p>
-        )}
+        {/* Pita kertas di tengah atas foto (Penpot "Foto Tape"). */}
+        <svg
+          viewBox="0 0 120 32"
+          aria-hidden="true"
+          focusable="false"
+          className="pointer-events-none absolute -top-[27px] left-1/2 h-8 w-[120px] -translate-x-1/2"
+        >
+          <polygon points="6,3.8 114,1.9 110,28.2 2,30.1" fill="#f2dca9" stroke="#dec285" strokeWidth="1" />
+        </svg>
       </div>
 
-      <Link
-        href={backHref}
-        data-kiosk-control="true"
-        className="mt-4 inline-flex min-h-24 items-center rounded-[22px] border border-navy px-8 font-sans text-lg font-bold text-navy"
-      >
-        {dictionary.entryBackToCollection}
-      </Link>
+      <div className="mt-6 flex items-center justify-between gap-4">
+        <button
+          type="button"
+          onClick={() => go(-1)}
+          data-kiosk-control="true"
+          disabled={total < 2}
+          className="inline-flex min-h-[112px] w-[300px] items-center justify-center gap-4 rounded-full border-2 border-[#d8ceba] bg-white px-8 font-sans text-[26px] font-bold text-[#082444] shadow-[0_4px_12px_rgba(10,46,84,0.08)] disabled:opacity-40"
+        >
+          <ArrowLeftIcon size={36} className="text-[#082444]" />
+          {dictionary.previousPhoto}
+        </button>
+
+        <div aria-live="polite" className="flex flex-col items-center gap-3">
+          <span className="font-sans text-[22px] font-semibold text-[#4a5d73]">{photoCounter}</span>
+          <div aria-hidden="true" className="flex items-center gap-3">
+            {images.map((img, position) => (
+              <span
+                key={img.id}
+                className={`h-4 rounded-full transition-all ${
+                  position === index ? "w-10 bg-[#0b335e]" : "w-4 bg-[#c9bfa9]"
+                }`}
+              />
+            ))}
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => go(1)}
+          data-kiosk-control="true"
+          disabled={total < 2}
+          className="inline-flex min-h-[112px] w-[300px] items-center justify-center gap-4 rounded-full bg-gold-bright px-8 font-sans text-[26px] font-bold text-[#082444] shadow-[0_4px_12px_rgba(10,46,84,0.08)] disabled:opacity-40"
+        >
+          {dictionary.nextPhoto}
+          <ArrowRightIcon size={36} className="text-[#082444]" />
+        </button>
+      </div>
+
+      {total > 1 && (
+        <p className="mt-3 text-center font-sans text-sm text-ink-muted">{dictionary.swipeHint}</p>
+      )}
     </div>
   );
 }

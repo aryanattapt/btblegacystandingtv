@@ -1,5 +1,6 @@
 import type { IdleSlide } from "./idle";
 import { getContentRepository } from "@/lib/content/repository";
+import type { Entry } from "@/lib/content/types";
 
 /** Jumlah maksimum slide mode idle sebelum berputar kembali. */
 export const IDLE_PLAYLIST_LIMIT = 8;
@@ -15,7 +16,8 @@ export async function loadIdleSlides(): Promise<readonly IdleSlide[]> {
     id: entry.id,
     title: entry.title.en,
     summary: entry.shortSummary.en,
-    imageUrl: null,
+    // Foto pertama entri album sebagai latar slide; entri tanpa foto memakai foto idle standar.
+    imageUrl: entry.images[0]?.src ?? null,
   }));
 }
 
@@ -24,8 +26,28 @@ export function isGalleryEnabled(): boolean {
   return process.env.GALLERY_ENABLED === "true";
 }
 
-export function galleryHomeUrl(): string | null {
-  const base = process.env.GALLERY_PUBLIC_URL;
+function galleryBaseUrl(): string | null {
+  const base = process.env.GALLERY_PUBLIC_URL?.trim();
   if (!base) return null;
-  return `${base.replace(/\/$/, "")}/gallery`;
+  return base.replace(/\/$/, "");
+}
+
+export function galleryHomeUrl(): string | null {
+  const base = galleryBaseUrl();
+  return base ? `${base}/gallery` : null;
+}
+
+/**
+ * BR-07 & AC-05.2: QR di layar detail mengarah ke detail galeri jika entri berizin `gallery`;
+ * jika tidak berizin `gallery`, QR otomatis turun ke halaman koleksi induknya.
+ * Jika Galeri HP nonaktif atau belum dikonfigurasi, kembalikan null (QR disembunyikan).
+ */
+export function galleryUrlForEntry(entry: Pick<Entry, "id" | "menuSlug" | "collectionSlug" | "galleryAllowed">): string | null {
+  if (!isGalleryEnabled()) return null;
+  const base = galleryBaseUrl();
+  if (!base) return null;
+  if (entry.galleryAllowed) {
+    return `${base}/gallery/entry/${encodeURIComponent(entry.id)}`;
+  }
+  return `${base}/gallery/${encodeURIComponent(entry.menuSlug)}/${encodeURIComponent(entry.collectionSlug)}`;
 }

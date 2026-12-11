@@ -28,7 +28,7 @@ describe("katalog P0 (Spec G1 §3.1)", () => {
     expect(collections.find((collection) => collection.p1)?.slug).toBe("then-and-now");
   });
 
-  it("mengisi judul dan tagline pada kedua bahasa tanpa string kosong", () => {
+  it("mengisi judul, deskripsi koleksi, dan tagline pada kedua bahasa tanpa string kosong", () => {
     for (const menu of MAIN_MENUS) {
       expect(menu.title.en.trim()).not.toBe("");
       expect(menu.title.id.trim()).not.toBe("");
@@ -37,8 +37,29 @@ describe("katalog P0 (Spec G1 §3.1)", () => {
       for (const collection of menu.collections) {
         expect(collection.title.en.trim()).not.toBe("");
         expect(collection.title.id.trim()).not.toBe("");
+        expect(collection.description.en.trim()).not.toBe("");
+        expect(collection.description.id.trim()).not.toBe("");
+      }
+      for (const shortcut of menu.shortcuts ?? []) {
+        expect(shortcut.title.en.trim()).not.toBe("");
+        expect(shortcut.title.id.trim()).not.toBe("");
+        expect(shortcut.description.en.trim()).not.toBe("");
+        expect(shortcut.description.id.trim()).not.toBe("");
       }
     }
+  });
+
+  it("menyediakan label pendek untuk kartu Home dan pintasan angkatan pada Alumni Gallery", () => {
+    const memories = MAIN_MENUS.find((menu) => menu.slug === "memories");
+    const people = MAIN_MENUS.find((menu) => menu.slug === "people-of-btb");
+    const alumniGallery = MAIN_MENUS.find((menu) => menu.slug === "alumni-gallery");
+
+    expect(memories?.shortTitle).toEqual({ en: "Memories", id: "Kenangan" });
+    expect(people?.shortTitle).toEqual({ en: "People of BTB", id: "Tokoh BTB" });
+    expect(alumniGallery?.shortcuts?.map((shortcut) => shortcut.slug)).toEqual([
+      "alumni-by-year",
+      "find-your-year",
+    ]);
   });
 
   it("tidak punya slug koleksi ganda di seluruh katalog", () => {

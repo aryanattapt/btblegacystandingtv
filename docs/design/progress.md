@@ -1,6 +1,6 @@
 # Progres Desain BTB Legacy (Penpot)
 
-- **Tanggal:** 2026-12-09
+- **Tanggal:** 2026-12-11 (revisi: versi ID TV selesai, lihat bagian 5 dan 7)
 - **Pemilik:** Shoko Makinohara (UI/UX)
 - **File desain:** Penpot `New File 1`, versi `V1`
 - **Status gate:** G1 approved (2026-12-07). **G2 belum approved** (hanya user yang dapat menyetujui, lewat Sakuta).
@@ -10,11 +10,13 @@
 
 | Halaman Penpot | Layar | Interaksi | Tautan putus | Layar buntu | Tak terjangkau dari layar awal | Flow (layar awal) |
 | --- | --- | --- | --- | --- | --- | --- |
-| `01 Standing TV (1080x1920)` | 63 papan `TV-*` (52 EN + 10 versi ID + 1 papan demo) | 576 | 0 | 0 | 0 | `Standing TV Interaktif` (`TV-01`) |
+| `01 Standing TV (1080x1920)` | 102 papan `TV-*` (52 EN + 49 versi ID + 1 papan demo) | 576\* | 0\* | 0\* | 0\* | `Standing TV Interaktif` (`TV-01`) |
 | `02 Galeri HP (360)` | 11 layar + `HP-D1` | 39 | 0 | 0 | 0 | `Galeri HP` (`HP-01`) |
 | `03 CMS Staf (1440x900)` | 10 layar + `CMS-D1` | 33 | 0 | 0 | 0 | `CMS Staf` (`CMS-01`) |
 
 Angka halaman 02 dan 03 berasal dari pemeriksaan sebelumnya (tidak disentuh di ronde terakhir). Teks meluber di layar ID: 0.
+
+\* Angka halaman `01` (interaksi, tautan putus, layar buntu, keterjangkauan) belum dihitung ulang setelah 39 papan ID ditambahkan pada 2026-12-11; angka lama berasal dari 63 papan.
 
 ## 2. Identitas visual TV (gaya editorial krem hangat)
 
@@ -45,6 +47,7 @@ Angka halaman 02 dan 03 berasal dari pemeriksaan sebelumnya (tidak disentuh di r
 - 60 kartu koleksi membuka template detail sesuai jenis. 15 koleksi foto membuka `TV-05`.
 - `TV-14` tidak lagi buntu; `TV-16` dan `TV-17` tombolnya diperbaiki satu tujuan.
 - Share Penpot memakai layar paling atas di Layers (index 0). `TV-01`, `HP-01`, `CMS-01` harus tetap elemen paling atas halamannya. Papan baru memakai `sendToBack()`.
+- Bahasa dua arah (2026-12-11): setiap layar EN yang punya versi ID memiliki tombol Bahasa ke versi ID-nya, dan sebaliknya. Semua tautan dari layar ID ke layar EN yang punya versi ID diarahkan ke versi ID-nya. Tombol Bahasa di `TV-02b` tetap ke `TV-02` (EN).
 
 ## 5. Versi Indonesia (dwibahasa) pada TV
 
@@ -59,7 +62,9 @@ Selesai (opsi 1, layar utama saja), 10 papan di sisi kanan kanvas (x + 13000):
 
 - `TV-02b` (Home ID) sudah ada sebelumnya; kartu menunya kini membuka hub ID.
 - Tombol Bahasa dua arah di 9 layar EN dan 10 layar ID. Di layar ID, Beranda membuka `TV-02b` dan idle 60 detik membuka `TV-10-ID`.
-- Dari hub ID, kartu koleksi masih membuka halaman koleksi EN.
+- Opsi 2 selesai (2026-12-11): 39 papan ID baru, yaitu `TV-04-ID` sampai `TV-09-ID`, `TV-11-ID` sampai `TV-17-ID`, `TV-14b-ID`, dan `TV-18-ID` sampai `TV-42-ID`. Posisinya x EN + 13000 dengan y yang sama, dan semuanya di-`sendToBack()`. Terjemahan mengikuti glosarium. Layar koleksi memakai judul dan keterangan yang sama dengan templatenya.
+- Kartu koleksi dari hub ID kini membuka versi ID-nya (tidak lagi ke halaman EN).
+- Judul "Perpustakaan & Lab" di `TV-41-ID` diperpendek dari "Laboratorium" karena meluber dari kartu.
 
 Glosarium yang dipakai:
 
@@ -84,12 +89,12 @@ Glosarium yang dipakai:
 
 ## 7. Belum selesai
 
-1. Versi ID untuk `TV-04` sampai `TV-09`, `TV-11` sampai `TV-42` (opsi 2, semua layar dwibahasa).
+1. ~~Versi ID untuk `TV-04` sampai `TV-09`, `TV-11` sampai `TV-42`~~ Selesai 2026-12-11 (lihat bagian 5).
 2. Detail koleksi masih 3 template dengan nama berlabel "(contoh)" dan foto contoh berulang. Isi asli menunggu D-04.
-3. Chip di `TV-43-ID` ("Angkatan 2005", "Teknik", "Singapura") jaraknya belum rata.
+3. ~~Chip di `TV-43-ID` ("Angkatan 2005", "Teknik", "Singapura") jaraknya belum rata.~~ Selesai 2026-12-11: jarak antar-chip 12 px.
 4. Link Share belum dibuka ulang di tab baru (butuh izin browser dari user). Belum terbukti membuka `TV-01`, `HP-01`, `CMS-01`.
 5. `docs/design/DESIGN.md` masih tema full navy; perlu diselaraskan dengan gaya krem sebelum implementasi.
-6. `docs/design/flows/btb-legacy-p0.md` belum memuat 10 papan ID dan `TV-15` auto-advance.
+6. `docs/design/flows/btb-legacy-p0.md` belum memuat 49 papan ID dan `TV-15` auto-advance (belum diperbarui 2026-12-11).
 7. Prototype HTML lokal (`docs/design/mockups`) belum disinkronkan dengan gaya baru.
 8. **G2 belum approved.**
 
@@ -110,3 +115,7 @@ Logo kecil di HP (`HP-01`, `HP-07`) dan CMS (semua layar CMS, 40x40 px) masih pl
 - Memasukkan gambar ke Penpot: `uploadMediaUrl` gagal untuk alamat lokal (backend Penpot yang mengunduh). Cara yang berhasil: salin gambar ke clipboard (format PNG, alpha terjaga), tempel di kanvas, lalu pakai `fills[0].fillImage`-nya untuk persegi panjang lain. Hapus gambar tempelan dan bentuk sisa dari root halaman supaya layar awal tetap paling atas di Layers.
 - Header TV adalah salinan komponen (`TV Header`): struktur tidak bisa diubah di salinan, ubah di komponen utama pada halaman `00 Design System` (halaman itu harus sedang aktif).
 - Tab Penpot bisa ter-suspend sehingga MCP terputus; fokuskan tab untuk membangunkan.
+- Halaman aktif Penpot bisa berpindah sendiri di tengah sesi (terjadi 2026-12-11, dari `01` ke `04`). Panggil `penpot.openPage(...)` di awal setiap langkah yang memakai `penpot.root`.
+- Pindah tujuan interaksi: `i.remove()` lalu `shape.addInteraction(trigger, { type: 'navigate-to', destination: papan }, delay)`. Delay hanya untuk trigger `after-delay`.
+- Kloning 5 papan per panggilan berjalan lancar pada 2026-12-11. Mengubah `characters` langsung tampil di ekspor untuk papan ID yang baru, jadi trik `growType` tidak dipakai.
+- Pil bahasa `EN | ID`: papan anak `EN active` atau `ID active` berwarna oranye. Saat menduplikasi layar EN ke ID, pindahkan oranye ke `ID active` dan ubah teks `ID` ke `#002449`, `EN` ke `#b8cbe0`.

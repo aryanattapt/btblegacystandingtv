@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getDictionary, nextLocale } from "@/lib/i18n/dictionary";
-import { DEFAULT_LOCALE, isLocale, resolveLocale } from "@/lib/i18n/locale";
+import { buildLanguageSwitchHref, DEFAULT_LOCALE, isLocale, resolveLocale } from "@/lib/i18n/locale";
 
 describe("bahasa (BR-02 & AC-04)", () => {
   it("memakai EN sebagai bahasa bawaan", () => {
@@ -31,5 +31,17 @@ describe("bahasa (BR-02 & AC-04)", () => {
     expect(getDictionary("id").navHome).toBe("Beranda");
     expect(getDictionary("id").homeCollectionUnit).toBe("koleksi");
     expect(getDictionary("en").homeCollectionUnit).toBe("collections");
+  });
+
+  it("mempertahankan query filter dan asal saat berpindah bahasa (AC-04.1)", () => {
+    expect(
+      buildLanguageSwitchHref("/kiosk/menu/alumni-gallery/class-photos", "id", { year: "2006" }),
+    ).toBe("/kiosk/menu/alumni-gallery/class-photos?lang=id&year=2006");
+
+    expect(
+      buildLanguageSwitchHref("/kiosk/entry/class-photos-2005", "id", { from: "year/2006", year: undefined }),
+    ).toBe("/kiosk/entry/class-photos-2005?lang=id&from=year%2F2006");
+
+    expect(buildLanguageSwitchHref("/kiosk", "en")).toBe("/kiosk?lang=en");
   });
 });

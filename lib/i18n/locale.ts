@@ -19,3 +19,21 @@ export function resolveLocale(value: string | string[] | undefined): Locale {
 export function localeQuery(locale: Locale): string {
   return `lang=${locale}`;
 }
+
+/** Menyusun tautan ganti bahasa sambil mempertahankan query filter/asal halaman aktif (AC-04.1). */
+export function buildLanguageSwitchHref(
+  currentPath: string,
+  otherLocale: Locale,
+  currentQuery?: Readonly<Record<string, string | undefined>>,
+): string {
+  const params = new URLSearchParams();
+  params.set("lang", otherLocale);
+  if (currentQuery) {
+    for (const [key, value] of Object.entries(currentQuery)) {
+      if (key !== "lang" && value) {
+        params.set(key, value);
+      }
+    }
+  }
+  return `${currentPath}?${params.toString()}`;
+}

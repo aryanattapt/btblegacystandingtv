@@ -1,31 +1,36 @@
-import { BtbMark } from "./BtbMark";
+import { BtbLogo } from "./BtbLogo";
+import { KioskClock } from "./KioskClock";
+import { KioskWave } from "./KioskWave";
 import type { Locale } from "@/lib/i18n/locale";
+
+/**
+ * - `editorial`: latar krem dengan ombak navy dan garis emas (TV-03 dan halaman turunannya).
+ * - `night`: latar navy gradien tanpa ombak (Home TV-02).
+ */
+export type KioskSurface = "editorial" | "night";
 
 interface KioskHeaderProps {
   readonly locale: Locale;
-  readonly eyebrow: string;
   readonly schoolName: string;
+  readonly surface?: KioskSurface;
 }
 
-/** Header navy: identitas sekolah di kiri, status bahasa di kanan (bukan tombol). */
-export function KioskHeader({ locale, eyebrow, schoolName }: KioskHeaderProps) {
+/**
+ * TV Header (Penpot, 1080 x 160 px): logo resmi di kiri, jam dan tanggal di kanan.
+ * Ombak hanya ikut pada layar editorial; header sendiri tidak punya latar.
+ */
+export function KioskHeader({ locale, schoolName, surface = "editorial" }: KioskHeaderProps) {
   return (
-    <header className="flex items-center justify-between gap-6 bg-navy px-10 py-6 text-[color:#F7F3EA]">
-      <div className="flex items-center gap-5">
-        <BtbMark className="h-16 w-auto" />
-        <div className="leading-tight">
-          <p className="font-display text-3xl">{schoolName}</p>
-          <p className="font-sans text-sm uppercase tracking-[0.18em] text-[color:#C9D8E8]">
-            {eyebrow}
-          </p>
-        </div>
+    <header
+      className={`relative z-[1] flex h-40 shrink-0 items-center justify-between px-12 ${
+        surface === "night" ? "border-b border-white/[0.12]" : ""
+      }`}
+    >
+      {surface === "editorial" && <KioskWave />}
+      <BtbLogo alt={schoolName} width={380} preload className="relative h-auto max-w-full" />
+      <div className="relative">
+        <KioskClock locale={locale} />
       </div>
-      <p
-        aria-label={`Language: ${locale.toUpperCase()}`}
-        className="rounded-full border border-[color:#F2B04A] px-6 py-2 font-sans text-xl font-bold tracking-[0.2em] text-[color:#F2B04A]"
-      >
-        {locale.toUpperCase()}
-      </p>
     </header>
   );
 }
