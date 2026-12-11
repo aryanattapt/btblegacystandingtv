@@ -20,6 +20,25 @@
   --color-line: #e3d8c1;
   --color-card: #ffffff;
 
+  /* Spesifikasi komponen Penpot (00 Design System dan TV-02 / TV-03). */
+  --color-night-top: #061f3e;
+  --color-night-mid: #0a315e;
+  --color-night-bottom: #061a33;
+  --color-wave: #0b335e;
+  --color-wave-gold: #e9a63b;
+  --color-nav: #0a2b50;
+  --color-nav-button: #133f6f;
+  --color-nav-deep: #002449;
+  --color-orange: #ee922e;
+  --color-navy-ink: #0b2d52;
+  --color-sand-line: #e6dcc9;
+  --color-card-body: #0a2c52;
+  --color-phone-panel: #0d3562;
+  --color-cta-from: #fff8eb;
+  --color-cta-to: #fde8bf;
+  --color-gold-bright: #f3b249;
+  --color-gold-glow: #f7c873;
+
   --font-display: var(--font-dm-serif), Georgia, serif;
   --font-sans: var(--font-jakarta), "Segoe UI", system-ui, sans-serif;
   --font-script: var(--font-dancing), cursive;
@@ -40,7 +59,7 @@ body {
 
 /* Target sentuh Standing TV: minimal 96 px (DESIGN.md §2). */
 :where(button, a)[data-kiosk-control="true"] {
-  min-block-size: clamp(4.5rem, 7.6vh, 6.5rem);
+  min-block-size: 6rem;
 }
 
 /* Cincin fokus harus terlihat dari jarak berdiri. */
@@ -55,5 +74,46 @@ body {
   *::after {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
+  }
+}
+
+/*
+ * Transisi layar sesuai prototipe Penpot: navigasi maju memakai dissolve 250 ms (ease-out).
+ * Dibuat lewat View Transitions API; browser tanpa dukungan hanya berpindah tanpa animasi.
+ */
+@keyframes kiosk-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+::view-transition-old(.kiosk-dissolve) {
+  animation: 250ms ease-out both kiosk-fade reverse;
+}
+
+::view-transition-new(.kiosk-dissolve) {
+  animation: 250ms ease-out both kiosk-fade;
+}
+
+/* Sentuhan di tengah transisi tetap mengenai halaman yang sedang terlihat. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Muncul perlahan untuk slide idle, foto album, dan dialog "Still exploring?". */
+.kiosk-fade-in {
+  animation: kiosk-fade 400ms ease-out both;
+}
+
+/* Reduced motion: transisi layar dan crossfade tidak berjalan (Penpot dan spec: patuhi prefers-reduced-motion). */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
   }
 }

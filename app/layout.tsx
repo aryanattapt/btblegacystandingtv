@@ -17,7 +17,7 @@ const jakarta = Plus_Jakarta_Sans({
 
 const dancing = Dancing_Script({
   subsets: ["latin"],
-  weight: "600",
+  weight: ["600", "700"],
   variable: "--font-dancing",
   display: "swap",
 });

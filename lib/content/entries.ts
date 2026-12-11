@@ -25,16 +25,19 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     images: [
       {
         id: "first-campus-1",
+        src: "/samples/building-heritage.png",
         alt: { en: "Front gate of the first campus", id: "Gerbang depan kampus pertama" },
         caption: { en: "The front gate, 1996", id: "Gerbang depan, 1996" },
       },
       {
         id: "first-campus-2",
+        src: "/samples/students-plaza.png",
         alt: { en: "Students in the courtyard", id: "Siswa di halaman sekolah" },
         caption: { en: "Morning assembly in the courtyard", id: "Apel pagi di halaman" },
       },
       {
         id: "first-campus-3",
+        src: "/samples/classroom-bw.png",
         alt: { en: "A classroom with wooden desks", id: "Ruang kelas dengan meja kayu" },
         caption: { en: "A classroom before the renovation", id: "Ruang kelas sebelum renovasi" },
       },
@@ -56,7 +59,14 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     },
     year: 1999,
     galleryAllowed: true,
-    images: [],
+    images: [
+      {
+        id: "school-timeline-1999-photo",
+        src: "/samples/graduation-caps.png",
+        alt: { en: "First graduation ceremony", id: "Upacara kelulusan pertama" },
+        caption: { en: "First graduation ceremony, 1999", id: "Upacara kelulusan pertama, 1999" },
+      },
+    ],
   },
   {
     id: "school-timeline-2010",
@@ -74,7 +84,14 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     },
     year: 2010,
     galleryAllowed: true,
-    images: [],
+    images: [
+      {
+        id: "school-timeline-2010-photo",
+        src: "/samples/microscope-lab.png",
+        alt: { en: "Science laboratory wing", id: "Laboratorium sayap sains" },
+        caption: { en: "The new science laboratories, 2010", id: "Laboratorium sains baru, 2010" },
+      },
+    ],
   },
   {
     id: "milestones-2014",
@@ -92,7 +109,14 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     },
     year: 2014,
     galleryAllowed: true,
-    images: [],
+    images: [
+      {
+        id: "milestones-2014-photo",
+        src: "/samples/trophy.png",
+        alt: { en: "International science competition award", id: "Penghargaan kompetisi sains internasional" },
+        caption: { en: "First international science delegation, 2014", id: "Delegasi sains internasional pertama, 2014" },
+      },
+    ],
   },
   {
     id: "campuses-main",
@@ -113,6 +137,7 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     images: [
       {
         id: "main-campus-1",
+        src: "/samples/campus-sunset.png",
         alt: { en: "Main building at dusk", id: "Gedung utama saat senja" },
         caption: { en: "Main building at dusk", id: "Gedung utama saat senja" },
       },
@@ -142,6 +167,7 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     images: [
       {
         id: "class-2005-1",
+        src: "/samples/students-plaza.png",
         alt: { en: "Class photograph in the courtyard", id: "Foto kelas di halaman" },
         caption: { en: "Class photograph, courtyard", id: "Foto kelas, halaman" },
       },
@@ -171,6 +197,7 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     images: [
       {
         id: "class-2018-1",
+        src: "/samples/graduation-gym.png",
         alt: { en: "Class photograph in the hall", id: "Foto kelas di aula" },
         caption: { en: "Class photograph, hall", id: "Foto kelas, aula" },
       },
@@ -195,6 +222,7 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     images: [
       {
         id: "reunion-1",
+        src: "/samples/students-campus-hug.png",
         alt: { en: "Alumni walking through the courtyard", id: "Alumni berjalan di halaman" },
         caption: { en: "Campus tour", id: "Tur kampus" },
       },
@@ -219,11 +247,13 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     images: [
       {
         id: "school-life-1",
+        src: "/samples/students-plaza.png",
         alt: { en: "Morning assembly", id: "Apel pagi" },
         caption: { en: "Morning assembly", id: "Apel pagi" },
       },
       {
         id: "school-life-2",
+        src: "/samples/basketball.png",
         alt: { en: "Students at break time", id: "Siswa saat istirahat" },
         caption: { en: "Break time", id: "Waktu istirahat" },
       },
@@ -266,6 +296,7 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     images: [
       {
         id: "arts-1",
+        src: "/samples/dance-traditional.png",
         alt: { en: "Choir on stage", id: "Paduan suara di panggung" },
         caption: { en: "Choir", id: "Paduan suara" },
       },
@@ -287,7 +318,29 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     },
     year: null,
     galleryAllowed: false,
-    images: [],
+    images: [
+      {
+        id: "alumni-story-1-photo",
+        src: "/samples/microscope-lab.png",
+        alt: { en: "A student at a microscope in the science lab", id: "Siswa di depan mikroskop di laboratorium sains" },
+        caption: { en: "The science lab", id: "Laboratorium sains" },
+      },
+    ],
+    details: {
+      meta: { en: "Alumna · Water quality researcher", id: "Alumna · Peneliti kualitas air" },
+      quote: {
+        text: {
+          en: "BTB taught me to ask better questions, and never stop asking.",
+          id: "BTB mengajariku mengajukan pertanyaan yang lebih baik, dan tidak pernah berhenti bertanya.",
+        },
+        attribution: { en: "Alumna, science club", id: "Alumna, klub sains" },
+      },
+      tags: [
+        { en: "Science club", id: "Klub sains" },
+        { en: "Research", id: "Riset" },
+        { en: "Three cities", id: "Tiga kota" },
+      ],
+    },
   },
   {
     id: "hall-of-fame-2019",
@@ -305,7 +358,22 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     },
     year: 2019,
     galleryAllowed: false,
-    images: [],
+    images: [
+      {
+        id: "hall-of-fame-2019-photo",
+        src: "/samples/trophy.png",
+        alt: { en: "The national olympiad trophy", id: "Piala olimpiade nasional" },
+        caption: { en: "The trophy", id: "Piala" },
+      },
+    ],
+    details: {
+      meta: { en: "2019 · National level · 3 students", id: "2019 · Tingkat nasional · 3 siswa" },
+      recipients: [
+        { name: { en: "Student 1", id: "Siswa 1" }, role: { en: "Bronze medal, final round", id: "Medali perunggu, babak final" } },
+        { name: { en: "Student 2", id: "Siswa 2" }, role: { en: "National round", id: "Babak nasional" } },
+        { name: { en: "Student 3", id: "Siswa 3" }, role: { en: "National round", id: "Babak nasional" } },
+      ],
+    },
   },
   {
     id: "people-founders",
@@ -323,6 +391,29 @@ export const SAMPLE_ENTRIES: readonly Entry[] = [
     },
     year: 1995,
     galleryAllowed: false,
-    images: [],
+    images: [
+      {
+        id: "people-founders-photo",
+        src: "/samples/building-heritage.png",
+        alt: { en: "The first campus building", id: "Gedung kampus pertama" },
+        caption: { en: "The rented building", id: "Gedung sewaan" },
+      },
+    ],
+    details: {
+      meta: { en: "Founding committee · 1995 – 1999", id: "Komite pendiri · 1995 – 1999" },
+      facts: [
+        { label: "role", value: { en: "Founding committee", id: "Komite pendiri" } },
+        { label: "years", value: { en: "1995 – 1999", id: "1995 – 1999" } },
+        {
+          label: "knownFor",
+          value: { en: "The school's first charter and budget", id: "Piagam dan anggaran pertama sekolah" },
+        },
+      ],
+      timeline: [
+        { year: "1995", event: { en: "The committee prepares the first charter", id: "Komite menyiapkan piagam pertama" } },
+        { year: "1996", event: { en: "Four classrooms open in a rented building", id: "Empat ruang kelas dibuka di gedung sewaan" } },
+        { year: "1999", event: { en: "The first 28 students graduate", id: "28 siswa pertama lulus" } },
+      ],
+    },
   },
 ];

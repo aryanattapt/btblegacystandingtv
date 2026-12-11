@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EntryGrid, type EntryCard } from "../../../_components/EntryGrid";
+import { EmptyIcon, KioskNotice } from "../../../_components/KioskNotice";
+import { TiltedHeroPhoto } from "../../../_components/MediaFrame";
 import { TvScreen } from "../../../_components/TvScreen";
 import { getCatalogRepository } from "@/lib/catalog/repository";
 import { getContentRepository } from "@/lib/content/repository";
@@ -29,8 +31,9 @@ export default async function CollectionPage({ params, searchParams }: Collectio
   }
 
   const entries = await getContentRepository().listByCollection(menu.slug, meta.slug);
-  const years = listYears(entries);
-  const year = parseYearParam(query.year, years);
+  const supportsYearFilter = menu.slug === "alumni-gallery";
+  const years = supportsYearFilter ? listYears(entries) : [];
+  const year = supportsYearFilter ? parseYearParam(query.year, years) : null;
   const visible = filterByYear(entries, year);
   const schoolName = process.env.SCHOOL_NAME ?? "Bina Tunas Bangsa School";
   const isTimeline = meta.slug === "school-timeline" || meta.slug === "milestones";
@@ -55,6 +58,7 @@ export default async function CollectionPage({ params, searchParams }: Collectio
             : dictionary.entryNoMedia,
       title: title.value,
       summary: summary.value,
+      imageUrl: entry.images[0]?.src ?? null,
       fallbackNotice: fallback ? formatTranslationFallback(locale, fallback) : null,
     };
   });
@@ -63,31 +67,50 @@ export default async function CollectionPage({ params, searchParams }: Collectio
     <TvScreen
       locale={locale}
       dictionary={dictionary}
-      eyebrow={menu.title[locale]}
       schoolName={schoolName}
       currentPath={collectionPath}
+      currentQuery={year === null ? undefined : { year: String(year) }}
       backHref={backHref}
+      showSparkle={entries.length > 0}
       title={
-        <>
-          <p className="font-sans text-sm font-bold uppercase tracking-[0.22em] text-gold-ink">
-            {isTimeline ? dictionary.timelineLabel : menu.title[locale]}
-          </p>
-          <h1 className="mt-2 font-display text-5xl leading-tight text-navy">{meta.title[locale]}</h1>
-        </>
+        isTimeline && meta.thumbSrc ? (
+          <div className="flex items-start justify-between gap-10">
+            <div className="min-w-0 max-w-[600px]">
+              <p className="inline-flex h-[42px] w-fit items-center rounded-full bg-gold-bright px-5 font-sans text-[20px] font-extrabold uppercase tracking-[0.04em] text-[#082444]">
+                {menu.title[locale]}
+              </p>
+              <h1 className="mt-6 font-display text-[68px] leading-[1.08] text-navy-ink">{meta.title[locale]}</h1>
+              <p className="mt-4 font-sans text-[26px] leading-[1.38] text-ink-muted">{meta.description[locale]}</p>
+            </div>
+            <TiltedHeroPhoto
+              src={meta.thumbSrc}
+              alt={meta.title[locale]}
+              unavailableLabel={dictionary.mediaUnavailable}
+              unavailableBody={dictionary.mediaUnavailableBody}
+              retryLabel={dictionary.mediaRetry}
+            />
+          </div>
+        ) : (
+          <>
+            <p className="inline-flex h-[42px] w-fit items-center rounded-full bg-gold-bright px-5 font-sans text-[20px] font-extrabold uppercase tracking-[0.04em] text-[#082444]">
+              {menu.title[locale]}
+            </p>
+            <h1 className="mt-6 font-display text-[68px] leading-[1.08] text-navy-ink">{meta.title[locale]}</h1>
+            <p className="mt-4 max-w-[640px] font-sans text-[26px] leading-[1.38] text-ink-muted">
+              {meta.description[locale]}
+            </p>
+          </>
+        )
       }
     >
         {entries.length === 0 ? (
-          <div className="mt-8 rounded-[30px] border border-dashed border-line bg-card p-10 text-center">
-            <p className="font-display text-3xl text-navy">{dictionary.menuEmpty}</p>
-            <p className="mt-3 font-sans text-lg text-ink-muted">{dictionary.menuEmptyHint}</p>
-            <Link
-              href={backHref}
-              data-kiosk-control="true"
-              className="mt-6 inline-flex min-h-24 items-center justify-center rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA]"
-            >
-              {dictionary.navBack}
-            </Link>
-          </div>
+          <KioskNotice
+            className="mt-8"
+            title={dictionary.menuEmpty}
+            body={dictionary.menuEmptyHint}
+            icon={<EmptyIcon />}
+            action={{ href: backHref, label: dictionary.menuEmptyAction }}
+          />
         ) : (
           <>
             {years.length > 0 && (
@@ -101,18 +124,18 @@ export default async function CollectionPage({ params, searchParams }: Collectio
             )}
 
             {visible.length === 0 ? (
-              <div className="mt-6 rounded-[30px] border border-dashed border-line bg-card p-10 text-center">
-                <p className="font-display text-3xl text-navy">{dictionary.noItemsForYear}</p>
-                <Link
-                  href={`${collectionPath}?lang=${locale}`}
-                  data-kiosk-control="true"
-                  className="mt-6 inline-flex min-h-24 items-center justify-center rounded-[22px] bg-navy px-8 font-sans text-lg font-bold text-[color:#F7F3EA]"
-                >
-                  {dictionary.clearFilters}
-                </Link>
-              </div>
+              <KioskNotice
+                className="mt-6"
+                title={dictionary.noItemsForYear}
+                icon={<EmptyIcon />}
+                action={{ href: `${collectionPath}?lang=${locale}`, label: dictionary.clearFilters }}
+              />
             ) : (
-              <EntryGrid entries={cards} scrollKey={scrollMemoryKey(collectionPath, year)} />
+              <EntryGrid
+                entries={cards}
+                scrollKey={scrollMemoryKey(collectionPath, year)}
+                variant={isTimeline ? "timeline" : "grid"}
+              />
             )}
           </>
         )}
@@ -131,8 +154,8 @@ interface YearFilterProps {
 /** AC-03.1 dan AC-03.2: satu pemilih angkatan; "All years" melepas filter tahun. */
 function YearFilter({ dictionary, locale, years, selected, basePath }: YearFilterProps) {
   const chipClass = (active: boolean) =>
-    `inline-flex min-h-24 items-center rounded-[22px] px-6 font-sans text-lg font-bold ${
-      active ? "bg-navy text-[color:#F7F3EA]" : "border border-navy text-navy"
+    `inline-flex h-24 items-center justify-center rounded-full px-6 font-sans text-[24px] font-bold ${
+      active ? "bg-gold-bright text-[#082444]" : "border-2 border-[#dfd4be] bg-white text-navy-ink"
     }`;
 
   return (

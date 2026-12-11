@@ -32,3 +32,35 @@ export function nextSlideIndex(current: number, total: number): number {
   const wrapped = ((safeCurrent % total) + total) % total;
   return (wrapped + 1) % total;
 }
+
+/** Menjaga indeks slide tetap valid bila panjang playlist menyusut setelah tarik tayang. */
+export function clampSlideIndex(current: number, total: number): number {
+  if (total <= 0) return 0;
+  const safeCurrent = Number.isFinite(current) ? Math.trunc(current) : 0;
+  return Math.min(Math.max(0, safeCurrent), total - 1);
+}
+
+function isIdleSlide(value: unknown): value is IdleSlide {
+  if (typeof value !== "object" || value === null) return false;
+  const item = value as Record<string, unknown>;
+  return (
+    typeof item.id === "string" &&
+    typeof item.title === "string" &&
+    typeof item.summary === "string" &&
+    (item.imageUrl === null || typeof item.imageUrl === "string")
+  );
+}
+
+/**
+ * Menafsirkan balasan `GET /kiosk/api/playlist` (AC-01.3 & AC-09.2).
+ * Mengembalikan null bila server gagal atau balasan tidak valid (memicu layar merek).
+ */
+export function parseIdleSlidesResponse(ok: boolean, body: unknown): readonly IdleSlide[] | null {
+  if (!ok || typeof body !== "object" || body === null || !("slides" in body)) {
+    return null;
+  }
+  const { slides } = body as { slides: unknown };
+  if (!Array.isArray(slides)) return null;
+  if (!slides.every(isIdleSlide)) return null;
+  return slides;
+}
