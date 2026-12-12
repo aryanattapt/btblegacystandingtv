@@ -1,0 +1,29 @@
+services:
+  btblegacy:
+    image: apt-stg-btblegacy:latest
+    container_name: apt-stg-btblegacy
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - GALLERY_PUBLIC_URL=${GALLERY_PUBLIC_URL:-https://btblegacy.aryanattapt.id}
+      - GALLERY_ENABLED=${GALLERY_ENABLED:-false}
+      - SCHOOL_NAME=${SCHOOL_NAME:-Bina Tunas Bangsa School}
+      - CATALOG_SOURCE=${CATALOG_SOURCE:-static}
+    restart: always
+    networks:
+      - apt-stg-internal
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.1'
+          memory: 64M
+
+networks:
+  apt-stg-internal:
+    external: true
