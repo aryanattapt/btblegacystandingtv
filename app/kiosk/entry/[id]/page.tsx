@@ -43,6 +43,7 @@ export default async function EntryPage({ params, searchParams }: EntryPageProps
         schoolName={schoolName}
         currentPath={`/kiosk/entry/${id}`}
         showSparkle={false}
+        allowPhoneAccess={false}
         title={null}
       >
         <KioskNotice

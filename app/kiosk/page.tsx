@@ -7,7 +7,6 @@ import { TvScreen } from "./_components/TvScreen";
 import { getCatalogRepository } from "@/lib/catalog/repository";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { resolveLocale } from "@/lib/i18n/locale";
-import { galleryHomeUrl, isGalleryEnabled } from "@/lib/kiosk/playlist";
 import { FORWARD_TRANSITION_TYPES } from "./_components/ScreenTransition";
 
 export const dynamic = "force-dynamic";
@@ -16,14 +15,13 @@ interface KioskHomePageProps {
   readonly searchParams: Promise<{ lang?: string | string[] }>;
 }
 
-/** Home (Penpot TV-02): hero navy, enam kartu kategori 3 x 2, lalu CTA Find Your Year (& panel QR bila galeri aktif). */
+/** Home (Penpot TV-02): hero navy, enam kartu kategori 3 x 2, lalu CTA Find Your Year selebar penuh (tanpa panel QR, Spec v1.2). */
 export default async function KioskHomePage({ searchParams }: KioskHomePageProps) {
   const params = await searchParams;
   const locale = resolveLocale(params.lang);
   const dictionary = getDictionary(locale);
   const menus = await getCatalogRepository().listMenus();
   const schoolName = process.env.SCHOOL_NAME ?? "Bina Tunas Bangsa School";
-  const galleryUrl = isGalleryEnabled() ? galleryHomeUrl() : null;
 
   return (
     <TvScreen
@@ -63,13 +61,13 @@ export default async function KioskHomePage({ searchParams }: KioskHomePageProps
         ))}
       </ul>
 
-      {/* BR-07 & Penpot TV-02: panel QR disembunyikan bila Galeri HP nonaktif. */}
-      <div className={`mt-6 grid gap-6 ${galleryUrl ? "grid-cols-2" : "grid-cols-1"}`}>
+      {/* Penpot TV-02 & DESIGN.md v1.3: satu kartu CTA selebar penuh 984 x 320 px, tanpa panel QR. */}
+      <div className="mt-6 grid grid-cols-1 gap-6">
         <Link
           href={`/kiosk/year?lang=${locale}`}
           data-kiosk-control="true"
           transitionTypes={FORWARD_TRANSITION_TYPES}
-          className="group flex h-80 flex-col justify-between rounded-[28px] border-[2.5px] border-gold-bright/90 bg-[linear-gradient(180deg,var(--color-cta-from),var(--color-cta-to))] p-10 shadow-[0_10px_24px_rgba(3,17,34,0.35)] transition-transform hover:-translate-y-1 focus-visible:-translate-y-1"
+          className="group flex h-80 w-full flex-col justify-between rounded-[28px] border-[2.5px] border-gold-bright/90 bg-[linear-gradient(180deg,var(--color-cta-from),var(--color-cta-to))] p-10 shadow-[0_10px_24px_rgba(3,17,34,0.35)] transition-transform hover:-translate-y-1 focus-visible:-translate-y-1"
         >
           <CalendarIcon size={64} className="text-[#002449]" />
           <span className="flex items-end justify-between gap-6">
@@ -89,27 +87,6 @@ export default async function KioskHomePage({ searchParams }: KioskHomePageProps
             </span>
           </span>
         </Link>
-
-        {galleryUrl && (
-          <section
-            aria-labelledby="home-phone-title"
-            className="flex h-80 items-center gap-6 rounded-[28px] border-2 border-gold-bright/45 bg-phone-panel/[0.94] p-8 shadow-[0_10px_24px_rgba(3,17,34,0.35)]"
-          >
-            <div
-              aria-hidden="true"
-              className="flex h-[200px] w-[200px] shrink-0 items-center justify-center rounded-[18px] border-2 border-dashed border-[#c9d8e8] bg-white font-sans text-lg font-bold text-[#4a5d73]"
-            >
-              QR
-            </div>
-            <div className="min-w-0 flex-1">
-              <h2 id="home-phone-title" className="font-display text-[32px] leading-tight text-white">
-                {dictionary.homePhoneTitle}
-              </h2>
-              <p className="mt-2 font-sans text-[21px] leading-snug text-[#d3e1f0]">{dictionary.idleScanHint}</p>
-              <p className="mt-3 break-all font-sans text-[17px] font-bold text-[#f5c16c]">{galleryUrl}</p>
-            </div>
-          </section>
-        )}
       </div>
     </TvScreen>
   );

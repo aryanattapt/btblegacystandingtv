@@ -2,8 +2,6 @@ import { DEFAULT_LOCALE, type Locale } from "./locale";
 
 export interface Dictionary {
   readonly idleTouch: string;
-  readonly idleScanHint: string;
-  readonly idleScanDisabled: string;
   readonly idleNowShowing: string;
   readonly idlePreparing: string;
   readonly idleTouchHint: string;
@@ -23,7 +21,6 @@ export interface Dictionary {
   readonly homeIntro: string;
   readonly homeCollectionUnit: string;
   readonly homeFindYearHint: string;
-  readonly homePhoneTitle: string;
   /** Awalan chip nomor menu, mis. "Menu 01". */
   readonly menuLabel: string;
   readonly menuEmpty: string;
@@ -94,8 +91,6 @@ export interface Dictionary {
 
 const en: Dictionary = {
   idleTouch: "Touch the screen to explore",
-  idleScanHint: "Scan to open the gallery",
-  idleScanDisabled: "Gallery on phone is temporarily unavailable",
   idleNowShowing: "Now showing",
   idlePreparing: "Preparing the archive for you",
   idleTouchHint: "Touch anywhere on the screen to start exploring.",
@@ -113,7 +108,6 @@ const en: Dictionary = {
   homeIntro: "Explore BTB School memories, milestones, and stories across generations.",
   homeCollectionUnit: "collections",
   homeFindYearHint: "Tap your graduation year",
-  homePhoneTitle: "Continue on your phone",
   menuLabel: "Menu",
   menuEmpty: "No stories published here yet",
   menuEmptyHint: "New stories are added regularly. Please explore another collection or check back soon.",
@@ -177,8 +171,6 @@ const en: Dictionary = {
 
 const id: Dictionary = {
   idleTouch: "Sentuh layar untuk menjelajah",
-  idleScanHint: "Pindai untuk membuka galeri",
-  idleScanDisabled: "Galeri di HP sedang tidak tersedia",
   idleNowShowing: "Sedang tayang",
   idlePreparing: "Menyiapkan arsip untukmu",
   // Tagline mengikuti terjemahan Home ID di Penpot TV-02b ("Warga Kami. Perjalanan Kami.").
@@ -197,7 +189,6 @@ const id: Dictionary = {
   homeIntro: "Jelajahi perjalanan, prestasi, dan momen berharga BTB School dari masa ke masa.",
   homeCollectionUnit: "koleksi",
   homeFindYearHint: "Ketuk tahun kelulusanmu",
-  homePhoneTitle: "Lanjutkan di HP",
   menuLabel: "Menu",
   menuEmpty: "Belum ada cerita yang dipublikasikan di sini",
   menuEmptyHint: "Cerita baru ditambahkan secara berkala. Silakan jelajahi koleksi lain atau kembali lagi nanti.",
