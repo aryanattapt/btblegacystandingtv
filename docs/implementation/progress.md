@@ -2,7 +2,7 @@
 
 Catatan progres kode Standing TV. Catatan desain Penpot ada di [docs/design/progress.md](../design/progress.md).
 
-- **Tanggal:** 2026-12-11
+- **Tanggal:** 2026-12-15
 - **Repo:** `E:\Client Projects\BTB Standing TV`, branch `feat/kiosk-task-01-tv-controls`
 - **Status kode:** perubahan masih di working tree dan belum di-commit. `public/` dan beberapa berkas baru masih untracked.
 - **Verifikasi terakhir:** `npm run typecheck`, `npm run lint`, `npm test` (**14 file / 97 test**), dan `npm run build` seluruhnya lulus. Layar yang disebut "terverifikasi" sudah dibuka di Chrome headless. Transisi diperiksa lewat pemanggilan View Transitions API, bukan dilihat bergerak.
@@ -65,15 +65,35 @@ Seluruh layar P0 Galeri HP (`HP-01`..`HP-05.5`, `HP-07`) sudah diimplementasikan
 
 ## Keputusan yang sudah diambil (perlu konfirmasi)
 
-- Home, Idle, dan Brand Screen memakai navy gelap, layar lain memakai krem editorial + ombak navy mengikuti artboard aktual Penpot (`01 Standing TV`). [docs/design/DESIGN.md](../design/DESIGN.md) dan [docs/specs/btb-legacy-p0.md](../specs/btb-legacy-p0.md) masih menyebut full navy untuk seluruh layar dan perlu diselaraskan sebelum Gate G2.
+- Home, Idle, dan Brand Screen memakai navy gelap, layar lain memakai krem editorial + ombak navy mengikuti artboard aktual Penpot (`01 Standing TV`). [docs/design/DESIGN.md](../design/DESIGN.md) (v1.2) dan [docs/specs/btb-legacy-p0.md](../specs/btb-legacy-p0.md) (v1.1) sudah diselaraskan pada 2026-12-15 (menunggu konfirmasi resmi Gate G2).
 - Nama orang tidak dipakai di data contoh (BR-01). Penpot memakai nama "(contoh)".
 - Foto contoh diekspor dari Penpot ke `public/samples/` (6,5 MB). Hak pakainya belum jelas. Ganti dengan konten D-04 sebelum produksi.
 - Daftar koleksi memakai gulir vertikal (dengan pemulihan posisi scroll) alih-alih paginasi 4 kartu per halaman seperti di Penpot TV-06.
 
+## CMS Staf (`/admin/*`) — 2026-12-15
+
+Fondasi CMS P0 sudah berjalan, memakai store JSON lokal (`.data/cms.json`) sampai lapisan PostgreSQL dibuat. Login memakai mock OIDC lokal yang hanya aktif eksplisit (`ADMIN_MOCK_OIDC=true`) atau di luar produksi; penyedia OIDC asli menunggu D-02.
+
+| Layar Penpot | Route | Status | Catatan |
+| --- | --- | --- | --- |
+| CMS-01 Login OIDC | `/admin/login` | Sebagian | Daftar akun mock (Editor, Publisher, akun nonaktif untuk uji 403). OIDC asli menunggu D-02. |
+| CMS-02 / CMS-10 Daftar entri | `/admin` | Selesai | Tabel di layar lebar, kartu bertumpuk di layar sempit; ringkasan jumlah per status. |
+| CMS-03 Draf dwibahasa | `/admin/entries/new`, `/admin/entries/[id]` | Sebagian | Kolom EN & ID berdampingan, batas ringkasan TV 120 karakter, tambah/lepas foto lewat alamat gambar + alt & caption dwibahasa. Unggah berkas fisik (≤12 MB) & storage privat belum ada. |
+| CMS-04 Review & izin per kanal | `/admin/entries/[id]` | Selesai | Publisher wajib mengisi bukti izin kiosk; gallery opsional. Bukti privat tidak pernah ditulis ke audit atau ditampilkan ulang. |
+| CMS-05 Playlist Standing TV | `/admin/playlist` | Selesai | Urutan + aktif/nonaktif, pratinjau urutan aktif, konflik versi 409. Entri tanpa foto tidak memenuhi syarat. |
+| CMS-06 Tarik tayang / arsip | `/admin/entries/[id]` | Selesai | Cabut gallery ikut mencabut name_search; cabut kiosk mengarsipkan & menutup semua izin; alasan wajib. |
+| CMS-07 Arsip & pulihkan | `/admin/archive` | Selesai | Pulihkan menjadi draf dengan `contentVersion` +1 tanpa izin lama. |
+| CMS-08 Error OIDC 403 | `/admin/403` | Selesai | Akun nonaktif/tidak terdaftar ditolak saat login. |
+| CMS-09 Konflik simpan 409 | `ActionForm` | Selesai | Balasan `CONFLICT` + `currentRevision`; tombol "Muat versi terbaru" tanpa menghapus isian lokal. |
+
+- **Aturan bisnis di `lib/cms/workflow.ts` (fungsi murni, 23 unit test):** siklus `draft → in_review → published → archived → draft`, validasi BR-02/AC-07.3 (EN & ID wajib, ringkasan ≤120, angkatan untuk Class Photos & Graduation Memories, album ≥1 foto beralt dwibahasa), izin kanal BR-03/BR-04, audit tanpa bukti izin, dan playlist US-09.
+- **Jembatan konten:** `CONTENT_SOURCE=cms` membuat `getContentRepository()` membaca entri CMS yang tayang berizin kiosk; `galleryAllowed` mengikuti izin `gallery`. Pencabutan langsung terlihat di endpoint status/playlist TV dan Galeri HP (tanpa cache).
+- **Uji live di browser lokal (15 Des 2026):** login editor → buat draf → "Ajukan review" ditolak 422 saat album belum berfoto → tambah foto → ajukan review → login publisher → terbitkan dengan bukti kiosk + gallery → status TV & Galeri `available: true`, judul tampil di halaman koleksi keduanya, teks bukti tidak bocor ke audit → simpan playlist → `/kiosk/api/playlist` memuat slide baru dan `/kiosk/idle` menampilkannya → cabut izin kiosk → status `false`, judul hilang dari TV/Galeri, playlist kosong → arsip → pulihkan jadi draf `contentVersion` 2 tanpa izin.
+
 ## Belum dikerjakan atau diblokir
 
 - Kode QR: menunggu persetujuan pustaka QR (mencakup `TV-09` Lembar QR serta grafis QR di Idle, Home, dan detail).
-- CMS Staf (`/admin/*`): login OIDC, draf dwibahasa, upload foto, review & izin per kanal, playlist idle, tarik tayang/arsip.
+- CMS Staf lanjutan: login OIDC asli (D-02), unggah berkas foto fisik ≤12 MB ke storage privat, dan pengaturan akun staf.
 - Lapisan database & media privat: adapter PostgreSQL (`CATALOG_SOURCE=postgres`, `CONTENT_SOURCE=postgres`) & storage media `no-store`.
 - P1: Then & Now (`TV-11`), Search by Name (`TV-14`, `HP-06`), dan Video Memories.
 - Logo untuk latar terang (Galeri HP dan CMS): menunggu D-04.
