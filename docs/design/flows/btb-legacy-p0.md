@@ -3,13 +3,13 @@
 | Atribut | Nilai |
 | --- | --- |
 | Fitur | BTB Legacy · Bina Tunas Bangsa School |
-| Versi | 1.1 (Selaras Spec G1 & Penpot `V1`) |
-| Tanggal | 9 Desember 2026 |
+| Versi | 1.3 (Selaras Spec v1.2: QR hanya di detail konten/album, Penpot `V1`) |
+| Tanggal | 15 Desember 2026 |
 | Penyusun | Shoko Makinohara (UI/UX) |
-| Sinkronisasi | Mai Sakurajima (SWE), dari pembacaan langsung Penpot `V1` |
-| Acuan | `docs/specs/btb-legacy-p0.md` v1.0 (Approved G1), `docs/design/DESIGN.md` |
+| Sinkronisasi | Mai Sakurajima (SWE, v1.1) & Tomoe Koga (BSA, v1.2 dari `docs/design/progress.md` 11 Des 2026) |
+| Acuan | `docs/specs/btb-legacy-p0.md` v1.2 (G1 Approved + Change Request QR), `docs/design/DESIGN.md` v1.3, `docs/design/progress.md` |
 
-> Catatan sinkronisasi: isi dokumen ini mengikuti keadaan Penpot `V1` per 9 Desember 2026, bukan rencana. Semua angka di bagian 5 berasal dari pembacaan langsung file desain: 3 flow, 508 interaksi, 0 tautan putus, 0 layar tak terjangkau dari layar awal, 0 layar buntu.
+> Catatan v1.3: Change Request user 15 Des 2026. QR di Standing TV **hanya** muncul di detail konten/album (`/kiosk/entry/[id]`). Idle `TV-01`, Home `TV-02`/`TV-02b`, submenu, daftar koleksi, dan layar angkatan **tidak** memuat QR, dan tombol *On your phone* / *Buka di HP* di NavBar disembunyikan di layar-layar itu. Angka Standing TV di §0 dan §5 dihitung ulang langsung dari Penpot `V1` pada 15 Des 2026 (102 papan layar + 930 interaksi).
 
 ---
 
@@ -17,7 +17,7 @@
 
 | Permukaan | Halaman Penpot | Layar | Interaksi | Flow |
 | --- | --- | --- | --- | --- |
-| Standing TV Touchscreen (`/kiosk/*`) | `01 Standing TV (1080x1920)` | 52 layar + 1 papan demo | 436 | `Standing TV Interaktif`, mulai `TV-01` |
+| Standing TV Touchscreen (`/kiosk/*`) | `01 Standing TV (1080x1920)` | 102 papan (`52` EN + `49` versi ID + `1` papan demo) | 930 | `Standing TV Interaktif`, mulai `TV-01` |
 | Galeri HP & Tablet (`/gallery/*`) | `02 Galeri HP (360)` | 11 layar + 1 papan demo | 39 | `Galeri HP`, mulai `HP-01` |
 | CMS Staf (`/admin/*`) | `03 CMS Staf (1440x900)` | 10 layar + 1 papan demo | 33 | `CMS Staf`, mulai `CMS-01` |
 
@@ -29,7 +29,7 @@
 
 ```mermaid
 flowchart TD
-    Idle["TV-01 Idle · Attract (slideshow)<br/>8 dtk/slide + QR Home jika galeri aktif"]
+    Idle["TV-01 Idle · Attract (slideshow)<br/>8 dtk/slide, tanpa QR (v1.2)"]
     Home["TV-02 Home (EN) / TV-02b Home (ID)<br/>6 Menu Utama"]
 
     Idle -- "Sentuh area mana pun (<=1 dtk)" --> Home
@@ -42,7 +42,7 @@ flowchart TD
     Home -- "06 People Who Shaped BTB" --> CatF["TV-03e Kategori · 06 People"]
     Home -- "Language EN/ID" --> Home
     Home -- "Find Your Year" --> FindYear["TV-07 Find Your Year"]
-    Home -- "On your phone" --> QR["TV-09 Lembar QR Kontekstual"]
+    QR["TV-09 Lembar QR Kontekstual<br/>hanya dari layar detail"]
 
     CatA -- "School Timeline" --> T04["TV-04 Koleksi · School Timeline"]
     CatA -- "The Beginning" --> T05["TV-05 Detail · The Beginning (album)"]
@@ -118,11 +118,13 @@ flowchart TD
     T04 --> State{"State otomatis"}
     Album --> State
     Profil --> State
-    State -- "Memuat" --> S15["TV-15 Loading"]
+    State -- "Memuat" --> S15["TV-15 Loading<br/>(demo: auto ke TV-05 dlm 3 dtk)"]
+    S15 -. "Auto 3 dtk (demo)" .-> Album
     State -- "Belum ada entri" --> S16["TV-16 Koleksi Kosong"]
     State -- "Media gagal muat / Try again" --> S17["TV-17 Media Gagal Muat"]
-    State -- "Izin dicabut (<=60 dtk)" --> S12["TV-12 Entri dicabut"]
-    State -- "Tanpa playlist / gangguan" --> S13["TV-13 Layar merek"]
+    State -- "Izin dicabut (<=60 dtk)" --> S12["TV-12 Entri dicabut<br/>(auto ke Home dlm 5 dtk)"]
+    S12 -- "Auto 5 dtk" --> Home
+    State -- "Tanpa playlist / gangguan" --> S13["TV-13 Layar merek<br/>(demo: auto ke Idle dlm 6 dtk)"]
     S13 --> Idle
 
     Home -- "Diam 60 dtk" --> T10["TV-10 Still exploring?<br/>hitung mundur 10 dtk"]
@@ -131,7 +133,11 @@ flowchart TD
     T10 -- "Keep exploring" --> Home
     T10 -- "Back to slideshow / habis 10 dtk" --> Idle
 
-    Album -- "On your phone" --> QR
+    Album -- "On your phone (hanya di detail)" --> QR
+    Profil -- "On your phone" --> QR
+    Award -- "On your phone" --> QR
+    Tokoh -- "On your phone" --> QR
+    T11 -- "On your phone" --> QR
     QR -- "Close" --> Album
 
     Demo["TV-D1 Demo · Pintu masuk layar state<br/>(khusus prototype)"] -.-> S15
@@ -144,7 +150,7 @@ flowchart TD
     Demo -.-> Search
 ```
 
-Aturan navigasi yang berlaku di semua layar dalam: `Back` kembali ke layar sebelumnya, `Home` ke `TV-02`, `Find Your Year` ke `TV-07`, `On your phone` ke `TV-09`, `Language` menukar EN/ID. Tombol navigasi berada di dua per tiga bawah layar agar terjangkau dari posisi berdiri.
+Aturan navigasi yang berlaku di semua layar dalam: `Back` kembali ke layar sebelumnya, `Home` ke `TV-02` (atau `TV-02b` di mode ID), `Find Your Year` ke `TV-07` / `TV-07-ID`, `Language` menukar EN ↔ ID secara dua arah pada layar yang sama. `On your phone` ke `TV-09` / `TV-09-ID` **hanya ada di layar detail** (`TV-05`, `TV-43`–`TV-45`, `TV-11`, serta state milik detail `TV-10`, `TV-15`, `TV-17`, juga `-ID`), dan hanya bila Galeri HP aktif; di layar lain tombolnya disembunyikan sehingga NavBar berisi 4 tombol (Back, Home, Find Your Year, Language). Jika entri tidak berizin `gallery`, QR menuju koleksi induknya; jika Galeri HP nonaktif, QR dan tombolnya disembunyikan (BR-07, AC-05.2). Diam 60 detik di seluruh layar isi memicu `TV-10` / `TV-10-ID`. Tombol navigasi berada di dua per tiga bawah layar agar terjangkau dari posisi berdiri.
 
 ---
 
@@ -234,7 +240,7 @@ Batas waktu tayang: perubahan status apa pun harus terlihat di layar Standing TV
 
 ## 4. Inventaris Layar Penpot `V1`
 
-### 4.1 Standing TV — 52 layar + 1 papan demo
+### 4.1 Standing TV — 102 papan (`52` EN + `49` versi ID + `1` papan demo)
 
 | Kelompok | Layar |
 | --- | --- |
@@ -248,9 +254,10 @@ Batas waktu tayang: perubahan status apa pun harus terlihat di layar Standing TV
 | People Who Shaped BTB | `TV-38` Founders & Leadership, `TV-39` Principals Through the Years, `TV-40` Teachers Through the Years, `TV-41` Staff & School Community, `TV-42` Appreciation & Tributes |
 | Template detail | `TV-43` Detail · Profil Alumni (dipakai `TV-28`–`TV-32`), `TV-44` Detail · Prestasi (dipakai `TV-33`–`TV-37`), `TV-45` Detail · Tokoh (dipakai `TV-38`–`TV-42`) |
 | Tampilan angkatan | `TV-07` Find Your Year, `TV-08` Halaman angkatan · Class of 2005 |
-| QR & P1 | `TV-09` Lembar QR, `TV-11` Detail Then & Now (P1), `TV-14` Search by name keyboard layar (P1), `TV-14b` Search by name hasil (P1) |
+| QR & P1 | `TV-09` Lembar QR (dibuka hanya dari layar detail), `TV-11` Detail Then & Now (P1), `TV-14` Search by name keyboard layar (P1), `TV-14b` Search by name hasil (P1) |
 | State & gangguan | `TV-10` Still exploring?, `TV-12` Entri dicabut, `TV-13` Layar merek, `TV-15` Loading, `TV-16` Koleksi Kosong, `TV-17` Media Gagal Muat |
-| Prototype | `TV-D1` Demo · Pintu masuk layar state (bukan bagian produk) |
+| Versi Indonesia (-ID) | 49 papan ID lengkap di sisi kanan kanvas (x EN + 13000): TV-03-ID–TV-03e-ID (6 submenu), TV-04-ID–TV-09-ID, TV-10-ID (*Masih menjelajah?*), TV-11-ID–TV-17-ID, TV-14b-ID, TV-18-ID–TV-42-ID (25 koleksi), TV-43-ID–TV-45-ID (3 template detail). TV-02b menjadi Home ID. |
+| Prototype | TV-D1 Demo · Pintu masuk layar state (bukan bagian produk) |
 
 ### 4.2 Galeri HP — 11 layar + 1 papan demo
 
@@ -282,14 +289,14 @@ Pemeriksaan dilakukan langsung pada file Penpot `V1` dengan membaca seluruh inte
 
 | Cek | Standing TV | Galeri HP | CMS Staf |
 | --- | --- | --- | --- |
-| Interaksi | 436 | 39 | 33 |
+| Interaksi | 930 | 39 | 33 |
 | Tautan putus (tujuan kosong) | 0 | 0 | 0 |
-| Layar tak terjangkau dari layar awal | 0 | 0 | 0 |
+| Layar tak terjangkau dari layar awal | 1 (`TV-13-ID`, lihat catatan) | 0 | 0 |
 | Layar buntu (tanpa jalan keluar) | 0 | 0 | 0 |
 | Teks meluber | 0 | 0 | 0 |
 | Flow aktif | `Standing TV Interaktif` | `Galeri HP` | `CMS Staf` |
 
-Catatan teknis: layar awal ketiga flow diletakkan di posisi paling atas panel Layers, karena tombol Share Penpot selalu membuka `index=0`. Papan demo dan anotasi sengaja diletakkan di bawah agar link Share tidak mendarat di papan anotasi.
+Catatan teknis (dihitung ulang 15 Des 2026 pada 102 papan Standing TV, pasca Change Request QR): 930 interaksi, 0 tautan putus, 0 layar buntu. Satu layar tak terjangkau dari `TV-01`: `TV-13-ID` (layar merek versi ID). Layar ini hanya muncul otomatis saat gangguan layanan dan, seperti `TV-13` (EN), dibuka lewat papan demo `TV-D1` yang baru memuat versi EN; keadaan ini sudah ada sebelum perubahan QR dan tidak disentuh. Rekomendasi: tambahkan tombol demo `TV-13-ID` bila G2 menghendaki 0 layar tak terjangkau. Meluber teks: pemeriksaan batas kotak teks menandai kartu daftar koleksi (kotak teks 24 px lebih lebar dari kartu karena padding), bukan teks yang terpotong; layar yang saya ubah (`TV-01`, `TV-02`, `TV-02b`, NavBar) tidak meluber pada ekspor gambar. Flow `Standing TV Interaktif` dibuat ulang karena hilang dari halaman saat pemeriksaan, dan mulai di `TV-01`. Layar awal ketiga flow diletakkan di posisi paling atas panel Layers, karena tombol Share Penpot selalu membuka `index=0`. Papan demo, papan ID, dan anotasi memakai `sendToBack()` agar link Share tidak mendarat di papan yang salah.
 
 ---
 

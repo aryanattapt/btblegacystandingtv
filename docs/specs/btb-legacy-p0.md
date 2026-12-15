@@ -3,12 +3,12 @@
 | Atribut | Nilai |
 | --- | --- |
 | Fitur / Produk | BTB Legacy · Bina Tunas Bangsa School |
-| Versi | 1.0 (Draf Gate G1) |
-| Tanggal | 7 Desember 2026 |
+| Versi | 1.2 (G1 Approved 7 Des 2026; CR Pembatasan Tampilan QR 15 Des 2026) |
+| Tanggal | 15 Desember 2026 (G1 awal: 7 Desember 2026) |
 | Penyusun | Tomoe Koga (System & Business Analyst) |
 | Status | **Approved (Gate G1 · 7 Desember 2026)** |
 | Punya UI? | **Ya** (Standing TV 1080×1920, Galeri HP 360px+, CMS Staf 1440×900) |
-| Acuan Sumber | `Requirement/PRD.md`, `TRD.md`, `UI_UX_DESIGN.md`, `APPLICATION_FLOW.md`, `BACKEND_SCHEMA.md`, `IMPLEMENTATION_PLAN.md`, `Proposal_Legacy_Standing_TV.docx`, Keputusan User (7 Des 2026) |
+| Acuan Sumber | `Requirement/PRD.md`, `TRD.md`, `UI_UX_DESIGN.md`, `APPLICATION_FLOW.md`, `BACKEND_SCHEMA.md`, `IMPLEMENTATION_PLAN.md`, `Proposal_Legacy_Standing_TV.docx`, Keputusan User (7 Des 2026), Change Request User (15 Des 2026) |
 
 ---
 
@@ -17,12 +17,13 @@
 BTB Legacy adalah museum digital sekolah untuk menampilkan arsip sejarah, dokumentasi angkatan, prestasi, dan profil warga sekolah melalui **Standing TV Touchscreen** (**Soflogic ColorVision One Sided**, portrait 9:16, 1080×1920), **Galeri Online HP** (diakses lewat QR code), dan **CMS Staf**.
 
 Keputusan final yang menyelaraskan seluruh kontradiksi dokumen sebelumnya:
-1. **Perangkat Standing TV (D-01):** **Touchscreen** (mode interaktif 6 menu + mode idle slideshow otomatis + QR kontekstual mengikuti halaman aktif).
+1. **Perangkat Standing TV (D-01):** **Touchscreen** (mode interaktif 6 menu + mode idle slideshow otomatis + QR kontekstual khusus pada halaman detail konten/album).
 2. **Katalog P0:** Tetap **6 menu utama** (29 koleksi editorial + 2 tampilan angkatan). **4 menu tambahan + submenu dinamis** dari Proposal ditunda ke fase setelah P0.
-3. **Visual Standing TV:** Latar **full navy elegan** (selaras `UI_UX_DESIGN.md`), kontrol sentuh ≥96 px di 2/3 bawah layar.
+3. **Visual Standing TV:** Layar pembuka/status gelap (`TV-01` Idle, `TV-02`/`TV-02b` Home, `TV-13` Layar Merek) berlatar **navy gelap**, sedangkan layar isi memakai **kanvas editorial krem hangat (`#FBF7EE`) dengan header ombak navy (`#0B2D52`) dan aksen emas (`#F2B04A`)** (selaras Penpot `V1` & `docs/design/DESIGN.md` v1.2); kontrol sentuh ≥96 px di 2/3 bawah layar.
 4. **Bahasa (Dwibahasa Penuh EN & ID):** Pengunjung dapat memilih bahasa (**EN** / **ID**) di Standing TV dan Galeri HP; label antarmuka **dan** konten entri (judul, ringkasan, narasi, caption, teks alternatif) mendukung dua bahasa di CMS.
 5. **Then & Now:** Dipindahkan ke **P1 (tahap lanjutan)** bersama *Video Memories* dan *Search Alumni by Name*.
 6. **Batas waktu tarik tayang (*revoke*) di layar aktif:** **≤60 detik** (menyelaraskan `TRD` & `UI_UX_DESIGN` yang sebelumnya 35 detik).
+7. **Pembatasan Tampilan QR Standing TV (CR 15 Des 2026):** QR di Standing TV **hanya tampil pada halaman detail konten/album (`/kiosk/entry/[id]`)** bila Galeri HP aktif; QR **tidak tampil** di Layar Idle (`TV-01`), Home (`TV-02`/`TV-02b`), Submenu Kategori (`TV-03`), maupun halaman daftar koleksi dan angkatan. Tombol *"On your phone"* / *"Buka di HP"* di bilah navigasi bawah **disembunyikan (*hidden*)** saat pengunjung berada di luar halaman detail konten/album.
 
 ---
 
@@ -30,7 +31,7 @@ Keputusan final yang menyelaraskan seluruh kontradiksi dokumen sebelumnya:
 
 | Aktor | Permukaan | Hak Akses Utama | Batasan |
 | --- | --- | --- | --- |
-| Pengunjung Standing TV | `/kiosk/*` | Menjelajah 6 menu, koleksi, angkatan, ganti bahasa EN/ID, pindai QR ke HP | Tanpa login, tanpa penyimpanan data sesi di perangkat, mode kiosk terkunci |
+| Pengunjung Standing TV | `/kiosk/*` | Menjelajah 6 menu, koleksi, angkatan, ganti bahasa EN/ID, pindai QR ke HP (khusus pada halaman detail konten/album) | Tanpa login, tanpa penyimpanan data sesi di perangkat, mode kiosk terkunci |
 | Pengunjung Galeri HP | `/gallery/*` | Membuka halaman dari QR, jelajah 6 menu, filter angkatan, ganti bahasa EN/ID | Hanya melihat konten berizin `gallery` saat flag galeri aktif |
 | Editor Konten | `/admin/*` | Login OIDC, buat/edit draf dwibahasa, tambah angkatan, unggah/urutkan media, ajukan review | Tidak bisa publish, return, archive, ubah izin kanal, atau ubah playlist |
 | Publisher | `/admin/*` | Semua hak Editor + review, kembalikan draf, publish dengan bukti izin per kanal, tambah/cabut izin, arsip/pulihkan draf, kelola playlist | Wajib menyertakan referensi bukti izin per kanal yang diaktifkan |
@@ -58,7 +59,7 @@ Keputusan final yang menyelaraskan seluruh kontradiksi dokumen sebelumnya:
   - Permintaan baru langsung ditolak; layar pengunjung yang sedang membuka konten wajib membersihkan tampilan dalam **≤60 detik**.
 - **BR-05 (Siklus Hidup & Versi Entri):** `draft → in_review → published → archived → draft`. Entri `in_review` bersifat baca-saja bagi Editor. Memulihkan `archived` ke `draft` menaikkan `content_version` sehingga wajib melalui review dan bukti persetujuan baru.
 - **BR-06 (Reset Idle Standing TV):** Tanpa sentuhan selama **60 detik**, dialog *"Still exploring?"* tampil dengan hitung mundur **10 detik**. Tanpa respons, TV kembali ke mode idle dan menghapus seluruh state sesi (bahasa kembali ke default, filter, posisi scroll, riwayat).
-- **BR-07 (QR Kontekstual):** QR di Standing TV mengarah ke halaman Galeri HP yang setara (Home, menu, koleksi, angkatan, atau detail entri). Jika detail entri tidak berizin `gallery`, QR otomatis turun ke halaman koleksinya. Jika Galeri HP nonaktif atau belum memiliki konten berizin, QR disembunyikan.
+- **BR-07 (QR Kontekstual — CR 15 Des 2026):** QR di Standing TV **hanya tampil pada halaman detail konten/album (`/kiosk/entry/[id]`)** saat Galeri HP aktif dan memiliki konten berizin `gallery`. QR **tidak tampil** di Layar Idle (`TV-01`), Home (`TV-02`/`TV-02b`), Submenu Kategori (`TV-03`), maupun halaman daftar koleksi dan angkatan; tombol *"On your phone"* / *"Buka di HP"* di bilah navigasi bawah **disembunyikan (*hidden*)** saat berada di luar halaman detail konten/album. Pada halaman detail konten/album, QR mengarah ke halaman detail Galeri HP yang setara; jika detail entri tidak berizin `gallery`, QR otomatis turun ke halaman koleksi induknya di Galeri HP. Jika Galeri HP nonaktif atau belum memiliki konten berizin, QR dan tombol *"On your phone"* disembunyikan sepenuhnya.
 - **BR-08 (Format Angkatan):** Label resmi seperti `2005/2006` dipetakan ke tahun kelulusan `2006` (`year=2006`).
 
 ---
@@ -68,17 +69,17 @@ Keputusan final yang menyelaraskan seluruh kontradiksi dokumen sebelumnya:
 Prioritas menggunakan **MoSCoW** (`Must` = wajib rilis P0; `Should` = P1 tahap lanjutan; `Won't` = di luar rilis ini).
 
 ### US-01 · Mode Idle & Slideshow Otomatis Standing TV `[Must · P0]`
-Sebagai **Pengunjung Standing TV**, saya ingin melihat slideshow otomatis arsip sekolah saat layar tidak disentuh agar tertarik mengeksplorasi layar atau memindai QR.
+Sebagai **Pengunjung Standing TV**, saya ingin melihat slideshow otomatis arsip sekolah saat layar tidak disentuh agar tertarik mengeksplorasi layar.
 
-- **AC-01.1 (Boot & Slideshow Normal):** *Given* perangkat Standing TV menyala pada jaringan privat sekolah dan terdapat ≥1 item playlist aktif berizin `kiosk`, *When* aplikasi terbuka di `/kiosk/idle`, *Then* layar menampilkan pembuka identitas BTB Legacy diikuti slide entri sesuai urutan CMS dengan durasi default 8 detik per slide, panel *"Touch the screen to explore"*, dan QR Home galeri (jika galeri aktif).
+- **AC-01.1 (Boot & Slideshow Normal):** *Given* perangkat Standing TV menyala pada jaringan privat sekolah dan terdapat ≥1 item playlist aktif berizin `kiosk`, *When* aplikasi terbuka di `/kiosk/idle`, *Then* layar menampilkan pembuka identitas BTB Legacy diikuti slide entri sesuai urutan CMS dengan durasi default 8 detik per slide dan panel *"Touch the screen to explore"*, **tanpa panel QR** (sesuai CR 15 Des 2026).
 - **AC-01.2 (Masuk Mode Interaktif):** *Given* TV berada di mode idle, *When* pengunjung menyentuh area mana pun pada layar, *Then* TV berpindah ke halaman Home interaktif (`/kiosk`) dalam ≤1 detik.
 - **AC-01.3 (Fallback Playlist Kosong / Koneksi Gagal):** *Given* playlist kosong, seluruh item dicabut, atau pengecekan izin ke server gagal/timeout, *When* mode idle memuat atau mengecek ulang data, *Then* seluruh konten arsip disembunyikan dan layar menampilkan layar merek lokal BTB School, lalu mencoba ulang otomatis setiap ≤60 detik hingga pulih.
-- **AC-01.4 (Galeri Nonaktif):** *Given* flag Galeri HP nonaktif atau tidak ada entri berizin `gallery`, *When* slideshow berjalan, *Then* slide berizin `kiosk` tetap diputar dan panel QR disembunyikan.
+- **AC-01.4 (Independensi dari Status Galeri HP):** *Given* flag Galeri HP aktif maupun nonaktif (atau belum ada entri berizin `gallery`), *When* slideshow berjalan di `/kiosk/idle`, *Then* slide berizin `kiosk` tetap diputar normal dan tidak ada panel QR yang ditampilkan di layar Idle.
 
 ### US-02 · Jelajah Interaktif 6 Menu, Koleksi, Cerita, Timeline & Album di Standing TV `[Must · P0]`
 Sebagai **Pengunjung Standing TV**, saya ingin menavigasi 6 menu, koleksi, cerita, timeline, dan album foto dengan sentuhan agar dapat mengenal sejarah dan komunitas BTB.
 
-- **AC-02.1 (Struktur 6 Menu & Zona Sentuh):** *Given* pengunjung berada di Home TV (`/kiosk`), *When* layar dirender pada 1080×1920 berlatar full navy, *Then* 6 kartu kategori tampil sesuai urutan katalog, seluruh tombol interaktif berada di 2/3 bawah layar dengan ukuran minimal 96×96 px, dan bilah navigasi bawah menampilkan Back (nonaktif di Home), Home, Find Your Year, serta On your phone.
+- **AC-02.1 (Struktur 6 Menu & Zona Sentuh):** *Given* pengunjung berada di Home TV (`/kiosk`), *When* layar dirender pada 1080×1920 sesuai identitas visual BTB (Home berlatar navy gelap, layar isi editorial krem hangat dengan header ombak navy), *Then* 6 kartu kategori tampil sesuai urutan katalog, seluruh tombol interaktif berada di 2/3 bawah layar dengan ukuran minimal 96×96 px, dan bilah navigasi bawah menampilkan Back (nonaktif di Home), Home, Find Your Year, serta Language — **tanpa panel QR di Home dan dengan tombol *On your phone* / *Buka di HP* disembunyikan (*hidden*)** di luar halaman detail konten/album (CR 15 Des 2026).
 - **AC-02.2 (Timeline & Album Foto):** *Given* pengunjung membuka koleksi School Timeline atau entri bertipe album dengan ≥2 foto, *When* melihat daftar timeline, *Then* entri terurut dari tahun/tanggal terlama ke terbaru dengan entri tanpa tahun di akhir; *When* melihat album, *Then* tombol Previous/Next dan gestur swipe berpindah foto dalam album yang sama sambil menampilkan nomor foto dan caption.
 - **AC-02.3 (Reset Idle Otomatis):** *Given* pengunjung berada di halaman interaktif mana pun (termasuk setelah mengganti bahasa atau filter), *When* tidak ada sentuhan selama 60 detik, *Then* dialog *"Still exploring?"* muncul dengan hitung mundur 10 detik; *When* tidak disentuh hingga 0 detik, *Then* layar kembali ke mode idle dan seluruh filter, pilihan bahasa, serta riwayat navigasi dihapus tanpa sisa di perangkat.
 - **AC-02.4 (Koleksi Kosong):** *Given* suatu kategori atau koleksi belum memiliki entri berizin `kiosk`, *When* pengunjung membukanya, *Then* tampil pesan keadaan kosong beserta tombol kembali yang aktif.
@@ -101,10 +102,10 @@ Sebagai **Pengunjung Standing TV atau Galeri HP**, saya ingin mengganti bahasa t
 - **AC-04.4 (Fallback Jika Terjemahan Tidak Tersedia — Jalur Gagal):** *Given* secara tidak terduga terjemahan untuk bahasa terpilih kosong pada suatu entri lama, *When* entri dibuka, *Then* sistem menampilkan versi bahasa yang tersedia beserta penanda bahasa kecil agar halaman tidak rusak atau kosong.
 
 ### US-05 · QR Kontekstual & Akses Galeri Online di HP `[Must · P0]`
-Sebagai **Pengunjung Standing TV**, saya ingin memindai QR code di layar TV dengan kamera HP agar dapat melanjutkan membaca halaman yang sama di HP saya.
+Sebagai **Pengunjung Standing TV**, saya ingin memindai QR code saat membuka halaman detail konten/album di layar TV dengan kamera HP agar dapat melanjutkan membaca konten tersebut di HP saya.
 
-- **AC-05.1 (QR Mengikuti Layar Aktif):** *Given* Galeri HP aktif dan pengunjung membuka Home, kategori, koleksi, angkatan, atau detail entri berizin `gallery` di TV, *When* QR dipindai di kamera HP (Android/iOS) atau tombol *On your phone* ditekan, *Then* QR membuka URL HTTPS resmi galeri untuk halaman yang setara tanpa parameter pelacakan sesi.
-- **AC-05.2 (Fallback QR Saat Detail Tidak Berizin Galeri):** *Given* suatu entri memiliki izin `kiosk` tetapi tidak memiliki izin `gallery`, *When* entri dibuka di TV, *Then* QR mengarah ke halaman koleksi induknya (bukan ke tautan detail yang akan error).
+- **AC-05.1 (QR Hanya di Halaman Detail Konten/Album — CR 15 Des 2026):** *Given* Galeri HP aktif dan pengunjung membuka halaman detail konten/album (`/kiosk/entry/[id]`) yang berizin `gallery` di Standing TV, *When* layar dirender atau tombol *On your phone* / *Buka di HP* di bilah navigasi bawah ditekan lalu QR dipindai di kamera HP (Android/iOS), *Then* QR tampil dan membuka URL HTTPS resmi Galeri HP untuk halaman detail tersebut tanpa parameter pelacakan sesi; *Given* pengunjung berada di Layar Idle (`TV-01`), Home (`TV-02`/`TV-02b`), Submenu Kategori (`TV-03`), halaman daftar koleksi, atau halaman angkatan, *When* layar dirender (baik saat Galeri HP aktif maupun nonaktif), *Then* tidak ada panel QR yang tampil dan tombol *On your phone* / *Buka di HP* di bilah navigasi bawah disembunyikan (*hidden*).
+- **AC-05.2 (Fallback QR Saat Detail Tidak Berizin Galeri & Saat Galeri Nonaktif):** *Given* Galeri HP aktif dan suatu entri di halaman detail (`/kiosk/entry/[id]`) memiliki izin `kiosk` tetapi tidak memiliki izin `gallery`, *When* layar detail dibuka atau tombol *On your phone* ditekan, *Then* QR tetap tersedia namun otomatis turun mengarah ke halaman koleksi induknya di Galeri HP (bukan ke tautan detail yang akan error); *Given* Galeri HP nonaktif atau belum memiliki konten berizin `gallery`, *When* halaman detail dibuka di TV, *Then* panel QR dan tombol *On your phone* disembunyikan sepenuhnya.
 - **AC-05.3 (Responsivitas Galeri HP):** *Given* pengunjung membuka Galeri HP di layar 360–599 px, *When* menjelajah Home dan daftar entri, *Then* layout tampil 1 kolom tanpa scroll horizontal, seluruh target sentuh ≥44×44 CSS px.
 - **AC-05.4 (Tautan Detail Dicabut / Galeri Nonaktif):** *Given* pengunjung membuka tautan detail HP yang izin `gallery`-nya sudah dicabut, *When* halaman dimuat atau tab dipulihkan, *Then* sistem menampilkan *"This item is no longer available"* beserta tombol *Back to gallery*; jika seluruh Galeri HP dinonaktifkan, tampil halaman status galeri tidak tersedia.
 - **AC-05.5 (Gangguan Jaringan di HP):** *Given* koneksi internet HP terputus saat memuat daftar/detail, *When* permintaan gagal, *Then* tampil pesan *"The gallery is temporarily unavailable"* beserta tombol *"Try again"*.
@@ -211,7 +212,7 @@ Sebagai **Pengunjung**, saya ingin mencari nama alumni (minimal 3 karakter) di A
 | Q-01 | Kelengkapan bahasa saat submit review di CMS | **Selesai (7 Des 2026):** Wajib diisi keduanya (EN & ID) | Sudah dikunci di BR-02 & AC-07.3 |
 | D-02 | Penyedia OIDC akun sekolah serta domain resmi `KIOSK_ORIGIN`, `ADMIN_ORIGIN`, dan `PUBLIC_GALLERY_ORIGIN` | Blocking untuk staging/produksi (non-blocking untuk dev lokal dengan mock OIDC) | Konfigurasi autentikasi & QR resmi |
 | D-03 | Penanggung jawab Publisher, format standar referensi bukti izin, kebijakan retensi, dan target pemulihan backup | Blocking sebelum unggah data asli siswa/alumni | Tata kelola UU PDP & SOP operasional |
-| D-04 | Paket konten pilot resmi (min. 1 entri/kategori, 3 slide) dan file logo resmi BTB School | Blocking untuk UAT pilot di sekolah | Penggantian placeholder di UI & uji lapangan |
+| D-04 | Paket konten pilot resmi (min. 1 entri/kategori, 3 slide) dan file logo resmi BTB School | Parsial: logo putih EN (`LOGOBTB-EN.png`) sudah diterima & terpasang di Standing TV; **logo latar terang (Galeri HP & CMS)** serta **paket konten pilot resmi** masih terbuka (blocking untuk UAT pilot) | Penggantian foto contoh & placeholder logo latar terang sebelum uji lapangan |
 
 ---
 
@@ -221,3 +222,5 @@ Sebagai **Pengunjung**, saya ingin mencari nama alumni (minimal 3 karakter) di A
 | --- | --- | --- |
 | 1.0 | 7 Des 2026 | Penyusunan Spec G1 awal yang menyelaraskan seluruh dokumen Requirement/ dan mengunci keputusan user (Touchscreen, 6 menu P0, full navy, dwibahasa penuh EN/ID, Then & Now → P1, revoke ≤60 detik). |
 | 1.0 (G1 Approved) | 7 Des 2026 | User menyetujui Gate G1 dan mengonfirmasi Q-01: konten EN & ID wajib diisi keduanya sebelum submit review di CMS. |
+| 1.1 | 15 Des 2026 | Sinkronisasi tema visual Standing TV ke gaya editorial krem hangat + header ombak navy (Home/Idle/Layar Merek tetap navy gelap) selaras Penpot V1 & DESIGN.md v1.2, pembaruan status header G1 Approved, dan pembaruan status D-04 (logo putih EN terpasang di TV; logo latar terang & konten pilot masih terbuka). |
+| 1.2 | 15 Des 2026 | **Change Request (Disetujui User):** Pembatasan tampilan QR di Standing TV hanya pada halaman detail konten/album (`/kiosk/entry/[id]`); QR dihapus dari Layar Idle (`TV-01`), Home (`TV-02`/`TV-02b`), Submenu (`TV-03`), daftar koleksi, dan angkatan; tombol *"On your phone"* / *"Buka di HP"* di bilah navigasi bawah disembunyikan (*hidden*) di luar halaman detail; fallback `BR-07` & `AC-05.2` tetap berlaku di halaman detail. Pembaruan pada §1, §2, BR-07, US-01 (`AC-01.1`, `AC-01.4`), `AC-02.1`, dan US-05 (`AC-05.1`, `AC-05.2`). |
