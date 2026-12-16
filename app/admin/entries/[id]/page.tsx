@@ -179,6 +179,7 @@ export default async function AdminEntryPage({ params }: EntryPageProps) {
                   action={addImageAction}
                   revision={entry.revision}
                   submitLabel="Tambahkan foto"
+                  resetOnSuccess
                   className="mt-3 space-y-3"
                 >
                   <input type="hidden" name="entryId" value={entry.id} />
@@ -186,8 +187,8 @@ export default async function AdminEntryPage({ params }: EntryPageProps) {
                     <span className={labelClass}>Alamat gambar (opsional)</span>
                     <input type="text" name="src" placeholder="/samples/foto.jpg" className={inputClass} />
                   </label>
-                  <BilingualField name="alt" label="Teks alternatif" />
-                  <BilingualField name="caption" label="Caption" />
+                  <BilingualField name="alt" label="Teks alternatif" required />
+                  <BilingualField name="caption" label="Caption" required />
                 </ActionForm>
               </div>
             ) : null}
