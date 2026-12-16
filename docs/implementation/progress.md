@@ -2,17 +2,17 @@
 
 Catatan progres kode Standing TV. Catatan desain Penpot ada di [docs/design/progress.md](../design/progress.md).
 
-- **Tanggal:** 2026-12-11
-- **Repo:** `E:\Client Projects\BTB Standing TV`, branch `feat/kiosk-task-01-tv-controls`
-- **Status kode:** perubahan masih di working tree dan belum di-commit. `public/` dan beberapa berkas baru masih untracked.
-- **Verifikasi terakhir:** `npm run typecheck`, `npm run lint`, `npm test` (**14 file / 97 test**), dan `npm run build` seluruhnya lulus. Layar yang disebut "terverifikasi" sudah dibuka di Chrome headless. Transisi diperiksa lewat pemanggilan View Transitions API, bukan dilihat bergerak.
+- **Tanggal:** 2026-12-15
+- **Repo:** `E:\Client Projects\BTB Standing TV`, branch `main`
+- **Status kode:** perubahan Change Request pembatasan QR (Spec v1.2) ada di working tree; perubahan `docs/specs/` dan `docs/design/` milik Tomoe & Shoko tidak ikut diubah.
+- **Verifikasi terakhir:** `npm run typecheck`, `npm run lint`, `npm test` (**18 file / 142 test**), dan `npm run build` seluruhnya lulus. Layar yang disebut "terverifikasi" sudah dibuka di browser lokal pada 1080×1920. Transisi diperiksa lewat pemanggilan View Transitions API, bukan dilihat bergerak.
 
 ## Status layar (Penpot → kode)
 
 | Layar Penpot | Status | Catatan |
 | --- | --- | --- |
-| TV-01 Idle | Selesai | Slideshow foto contoh, identitas (tagline 2 baris `Dancing Script` 700, goresan emas, sparkle), indikator slide, panel sentuh. Recheck playlist berkala tiap 30 detik (`/kiosk/api/playlist`, `Cache-Control: no-store`) + pemulihan otomatis tiap 60 detik (AC-01.3, AC-09.2). Kartu QR hanya tampil bila galeri aktif (BR-07). |
-| TV-02 / TV-02b Home | Selesai | Hero navy dengan foto + scrim Penpot, enam kartu 3 × 2 dengan label pendek (`Memories` / `People of BTB`), active state tombol NavBar, CTA Find Your Year. Panel QR disembunyikan saat `GALLERY_ENABLED=false` (BR-07); saat aktif belum berisi grafis QR. |
+| TV-01 Idle | Selesai | Slideshow foto contoh, identitas (tagline 2 baris `Dancing Script` 700, goresan emas, sparkle), indikator slide, panel sentuh satu blok rata tengah selebar 920 px **tanpa QR** (Spec v1.2). Recheck playlist berkala tiap 30 detik (`/kiosk/api/playlist`, `Cache-Control: no-store`) + pemulihan otomatis tiap 60 detik (AC-01.3, AC-09.2). |
+| TV-02 / TV-02b Home | Selesai | Hero navy dengan foto + scrim Penpot, enam kartu 3 × 2 dengan label pendek (`Memories` / `People of BTB`), active state tombol NavBar, CTA Find Your Year **selebar penuh 984 × 320 px satu kolom tanpa panel QR** (Spec v1.2). NavBar non-detail 4 tombol. |
 | TV-03 (dan a–e) menu | Selesai | Chip, judul serif, baris koleksi dengan thumbnail, deskripsi 2 baris, dan shadow. TV-03a (`Alumni Gallery`) memuat 2 pintasan angkatan (*Alumni by Graduation Year* & *Find Your Year*); TV-03b (`Memories`, 6 baris) memakai jarak rapat 20 px. |
 | TV-04 School Timeline | Selesai | Baris berporos emas dengan thumbnail contoh untuk School Timeline dan Milestones, tanpa filter "Graduation year". Detail artikel non-template memakai kerangka `TvScreen` krem editorial. |
 | TV-05 Album | Selesai | Foto berbingkai putih, pita kertas tidak terpotong (`pt-7`), nomor foto terlihat (`Photo 1 of N`), caption di dalam `MediaFrame`, tombol `Previous` / `Next` + ikon panah, panel bawah dengan fallback QR koleksi (BR-07 / AC-05.2). |
@@ -65,15 +65,48 @@ Seluruh layar P0 Galeri HP (`HP-01`..`HP-05.5`, `HP-07`) sudah diimplementasikan
 
 ## Keputusan yang sudah diambil (perlu konfirmasi)
 
-- Home, Idle, dan Brand Screen memakai navy gelap, layar lain memakai krem editorial + ombak navy mengikuti artboard aktual Penpot (`01 Standing TV`). [docs/design/DESIGN.md](../design/DESIGN.md) dan [docs/specs/btb-legacy-p0.md](../specs/btb-legacy-p0.md) masih menyebut full navy untuk seluruh layar dan perlu diselaraskan sebelum Gate G2.
+- Home, Idle, dan Brand Screen memakai navy gelap, layar lain memakai krem editorial + ombak navy mengikuti artboard aktual Penpot (`01 Standing TV`). [docs/design/DESIGN.md](../design/DESIGN.md) (v1.2) dan [docs/specs/btb-legacy-p0.md](../specs/btb-legacy-p0.md) (v1.1) sudah diselaraskan pada 2026-12-15 (menunggu konfirmasi resmi Gate G2).
 - Nama orang tidak dipakai di data contoh (BR-01). Penpot memakai nama "(contoh)".
 - Foto contoh diekspor dari Penpot ke `public/samples/` (6,5 MB). Hak pakainya belum jelas. Ganti dengan konten D-04 sebelum produksi.
 - Daftar koleksi memakai gulir vertikal (dengan pemulihan posisi scroll) alih-alih paginasi 4 kartu per halaman seperti di Penpot TV-06.
 
+## CMS Staf (`/admin/*`) — 2026-12-15
+
+Fondasi CMS P0 sudah berjalan, memakai store JSON lokal (`.data/cms.json`) sampai lapisan PostgreSQL dibuat. Login memakai mock OIDC lokal yang hanya aktif eksplisit (`ADMIN_MOCK_OIDC=true`) atau di luar produksi; penyedia OIDC asli menunggu D-02.
+
+| Layar Penpot | Route | Status | Catatan |
+| --- | --- | --- | --- |
+| CMS-01 Login OIDC | `/admin/login` | Sebagian | Daftar akun mock (Editor, Publisher, akun nonaktif untuk uji 403). OIDC asli menunggu D-02. |
+| CMS-02 / CMS-10 Daftar entri | `/admin` | Selesai | Tabel di layar lebar, kartu bertumpuk di layar sempit; ringkasan jumlah per status. |
+| CMS-03 Draf dwibahasa | `/admin/entries/new`, `/admin/entries/[id]` | Sebagian | Kolom EN & ID berdampingan, batas ringkasan TV 120 karakter, tambah/lepas foto lewat alamat gambar + alt & caption dwibahasa. Unggah berkas fisik (≤12 MB) & storage privat belum ada. |
+| CMS-04 Review & izin per kanal | `/admin/entries/[id]` | Selesai | Publisher wajib mengisi bukti izin kiosk; gallery opsional. Bukti privat tidak pernah ditulis ke audit atau ditampilkan ulang. |
+| CMS-05 Playlist Standing TV | `/admin/playlist` | Selesai | Urutan + aktif/nonaktif, pratinjau urutan aktif, konflik versi 409. Entri tanpa foto tidak memenuhi syarat. |
+| CMS-06 Tarik tayang / arsip | `/admin/entries/[id]` | Selesai | Cabut gallery ikut mencabut name_search; cabut kiosk mengarsipkan & menutup semua izin; alasan wajib. |
+| CMS-07 Arsip & pulihkan | `/admin/archive` | Selesai | Pulihkan menjadi draf dengan `contentVersion` +1 tanpa izin lama. |
+| CMS-08 Error OIDC 403 | `/admin/403` | Selesai | Akun nonaktif/tidak terdaftar ditolak saat login. |
+| CMS-09 Konflik simpan 409 | `ActionForm` | Selesai | Balasan `CONFLICT` + `currentRevision`; tombol "Muat versi terbaru" tanpa menghapus isian lokal. |
+
+- **Aturan bisnis di `lib/cms/workflow.ts` (fungsi murni, 23 unit test):** siklus `draft → in_review → published → archived → draft`, validasi BR-02/AC-07.3 (EN & ID wajib, ringkasan ≤120, angkatan untuk Class Photos & Graduation Memories, album ≥1 foto beralt dwibahasa), izin kanal BR-03/BR-04, audit tanpa bukti izin, dan playlist US-09.
+- **Jembatan konten:** `CONTENT_SOURCE=cms` membuat `getContentRepository()` membaca entri CMS yang tayang berizin kiosk; `galleryAllowed` mengikuti izin `gallery`. Pencabutan langsung terlihat di endpoint status/playlist TV dan Galeri HP (tanpa cache).
+- **Uji live di browser lokal (15 Des 2026):** login editor → buat draf → "Ajukan review" ditolak 422 saat album belum berfoto → tambah foto → ajukan review → login publisher → terbitkan dengan bukti kiosk + gallery → status TV & Galeri `available: true`, judul tampil di halaman koleksi keduanya, teks bukti tidak bocor ke audit → simpan playlist → `/kiosk/api/playlist` memuat slide baru dan `/kiosk/idle` menampilkannya → cabut izin kiosk → status `false`, judul hilang dari TV/Galeri, playlist kosong → arsip → pulihkan jadi draf `contentVersion` 2 tanpa izin.
+
+## Change Request pembatasan QR (Spec v1.2, DESIGN.md v1.3) — 2026-12-15
+
+Aturan baru: QR dan tombol *On your phone* / *Buka di HP* hanya ada di detail konten/album (`/kiosk/entry/[id]`) dan hanya bila Galeri HP aktif. Di Idle, Home, submenu, daftar koleksi, halaman angkatan, layar error/loading non-detail, keduanya tidak dirender.
+
+- **Aturan murni baru:** `lib/kiosk/qr.ts` (`isEntryDetailPath`, `shouldShowPhoneAccess`, `navBarVariant`) dan `lib/kiosk/nav.ts` (`buildNavItems`: susunan Back, Home, Find Your Year, [On your phone], Language).
+- **`IdleScreen.tsx` & `app/kiosk/idle/page.tsx`:** panel QR dibuang; area sentuh menjadi satu blok terpusat 920 px (ikon sentuh, judul, kalimat pendamping). Prop `galleryUrl` dihapus; layar idle sama untuk `GALLERY_ENABLED=true` maupun `false`.
+- **`app/kiosk/page.tsx`:** panel QR "Continue on your phone" dihapus; CTA Find Your Year/Cari Angkatan satu kartu selebar penuh (`grid-cols-1`, 984×320 px). Impor galeri yang tidak terpakai dibuang.
+- **`KioskNavBar.tsx` & `TvScreen.tsx`:** `showOnPhone` dihitung dari rute + `GALLERY_ENABLED` (opsional dimatikan lewat `allowPhoneAccess={false}` untuk layar status TV-12). Varian standard: 4 tombol, Language 177 px; varian detail: 5 tombol, Language 148 px. Tombol *On your phone* memakai placeholder nonaktif yang sama seperti sebelumnya (belum ada lembar TV-09 karena pustaka QR belum disetujui).
+- **Detail (`entry/[id]`, `EntryDetailScreen.tsx`):** tidak diubah selain memakai aturan baru; `DetailPanel` tetap menampilkan kartu QR placeholder saat `qrUrl` ada dan menyembunyikannya saat galeri nonaktif atau entri tidak berizin `gallery` (fallback ke koleksi induk tetap dari `galleryUrlForEntry`).
+- **Kamus:** kunci `idleScanHint`, `idleScanDisabled`, `homePhoneTitle` dihapus dari `lib/i18n/dictionary.ts` (tidak lagi terpakai).
+- **Unit test baru:** `tests/kiosk-qr-policy.test.ts` (8 test aturan rute & susunan tombol) dan `tests/kiosk-qr-render.test.ts` (10 test render HTML untuk Idle, Home, Submenu, Daftar Koleksi, Find Your Year, detail, TV-12, dan `DetailPanel`).
+- **Cek browser lokal 1080×1920 (15 Des 2026):** `GALLERY_ENABLED=true` — teks terlihat di DOM: Idle/Home/Submenu/Daftar Koleksi/Find Your Year tidak memuat "On your phone" maupun "QR"; detail memuat "On your phone", "Take this home", dan kotak QR. `GALLERY_ENABLED=false` — detail juga tidak memuat ketiganya. Tangkapan layar: Idle (panel tengah tanpa QR), Home (CTA penuh + 4 tombol), detail (panel QR + 5 tombol).
+
 ## Belum dikerjakan atau diblokir
 
-- Kode QR: menunggu persetujuan pustaka QR (mencakup `TV-09` Lembar QR serta grafis QR di Idle, Home, dan detail).
-- CMS Staf (`/admin/*`): login OIDC, draf dwibahasa, upload foto, review & izin per kanal, playlist idle, tarik tayang/arsip.
+- Kode QR: menunggu persetujuan pustaka QR. Setelah CR pembatasan QR, yang menunggu hanya grafik QR di detail dan lembar `TV-09`; Idle dan Home tidak lagi memakai QR.
+- CMS Staf lanjutan: login OIDC asli (D-02), unggah berkas foto fisik ≤12 MB ke storage privat, dan pengaturan akun staf.
 - Lapisan database & media privat: adapter PostgreSQL (`CATALOG_SOURCE=postgres`, `CONTENT_SOURCE=postgres`) & storage media `no-store`.
 - P1: Then & Now (`TV-11`), Search by Name (`TV-14`, `HP-06`), dan Video Memories.
 - Logo untuk latar terang (Galeri HP dan CMS): menunggu D-04.

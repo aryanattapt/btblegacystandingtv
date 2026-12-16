@@ -1,6 +1,6 @@
 # Progres Desain BTB Legacy (Penpot)
 
-- **Tanggal:** 2026-12-11 (revisi: versi ID TV selesai, lihat bagian 5 dan 7)
+- **Tanggal:** 2026-12-15 (revisi: Change Request QR hanya di detail, lihat bagian 4b; sebelumnya 2026-12-11 versi ID TV selesai)
 - **Pemilik:** Shoko Makinohara (UI/UX)
 - **File desain:** Penpot `New File 1`, versi `V1`
 - **Status gate:** G1 approved (2026-12-07). **G2 belum approved** (hanya user yang dapat menyetujui, lewat Sakuta).
@@ -10,13 +10,11 @@
 
 | Halaman Penpot | Layar | Interaksi | Tautan putus | Layar buntu | Tak terjangkau dari layar awal | Flow (layar awal) |
 | --- | --- | --- | --- | --- | --- | --- |
-| `01 Standing TV (1080x1920)` | 102 papan `TV-*` (52 EN + 49 versi ID + 1 papan demo) | 576\* | 0\* | 0\* | 0\* | `Standing TV Interaktif` (`TV-01`) |
+| `01 Standing TV (1080x1920)` | 102 papan `TV-*` (52 EN + 49 versi ID + 1 papan demo) | 930 | 0 | 0 | 1 (`TV-13-ID`, lihat 4b) | `Standing TV Interaktif` (`TV-01`, dibuat ulang 2026-12-15) |
 | `02 Galeri HP (360)` | 11 layar + `HP-D1` | 39 | 0 | 0 | 0 | `Galeri HP` (`HP-01`) |
 | `03 CMS Staf (1440x900)` | 10 layar + `CMS-D1` | 33 | 0 | 0 | 0 | `CMS Staf` (`CMS-01`) |
 
-Angka halaman 02 dan 03 berasal dari pemeriksaan sebelumnya (tidak disentuh di ronde terakhir). Teks meluber di layar ID: 0.
-
-\* Angka halaman `01` (interaksi, tautan putus, layar buntu, keterjangkauan) belum dihitung ulang setelah 39 papan ID ditambahkan pada 2026-12-11; angka lama berasal dari 63 papan.
+Angka halaman 02 dan 03 berasal dari pemeriksaan sebelumnya (tidak disentuh di ronde terakhir). Angka halaman `01` dihitung ulang langsung di Penpot pada 2026-12-15 (setelah Change Request QR).
 
 ## 2. Identitas visual TV (gaya editorial krem hangat)
 
@@ -28,7 +26,7 @@ Angka halaman 02 dan 03 berasal dari pemeriksaan sebelumnya (tidak disentuh di r
   - `TV-01` Idle: logo 440x83 px di tengah atas. `TV-13` Layar merek: logo 640x121 px.
   - Logo versi putih hanya terbaca di latar gelap. Halaman `02 Galeri HP` dan `03 CMS Staf` (latar terang) **belum diganti**; butuh versi logo untuk latar terang (berwarna atau gelap) dari klien/user.
   - Hanya ada versi EN; layar ID memakai logo yang sama.
-- **Perhatian:** `docs/design/DESIGN.md` masih mencatat tema full navy dan belum diselaraskan dengan gaya ini.
+- **Status dokumen:** `docs/design/DESIGN.md` sudah diselaraskan ke v1.2 (2026-12-15) mengikuti gaya editorial krem hangat + header ombak navy ini (menunggu review Shoko & Gate G2).
 
 ## 3. Struktur layar Standing TV
 
@@ -48,6 +46,29 @@ Angka halaman 02 dan 03 berasal dari pemeriksaan sebelumnya (tidak disentuh di r
 - `TV-14` tidak lagi buntu; `TV-16` dan `TV-17` tombolnya diperbaiki satu tujuan.
 - Share Penpot memakai layar paling atas di Layers (index 0). `TV-01`, `HP-01`, `CMS-01` harus tetap elemen paling atas halamannya. Papan baru memakai `sendToBack()`.
 - Bahasa dua arah (2026-12-11): setiap layar EN yang punya versi ID memiliki tombol Bahasa ke versi ID-nya, dan sebaliknya. Semua tautan dari layar ID ke layar EN yang punya versi ID diarahkan ke versi ID-nya. Tombol Bahasa di `TV-02b` tetap ke `TV-02` (EN).
+
+## 4b. Change Request QR hanya di detail konten/album (2026-12-15, Spec v1.2)
+
+Permintaan user: QR di Standing TV hanya muncul setelah masuk ke detail konten/album; tombol *On your phone* di-hide di luar detail.
+
+**Yang diubah di Penpot (`01 Standing TV`):**
+
+| Layar | Perubahan | Bukti |
+| --- | --- | --- |
+| `TV-01` | Panel QR dihapus; panel bawah *Touch to explore* kini satu blok rata tengah 920 px (ikon sentuh + teks) | Ekspor gambar |
+| `TV-02` dan `TV-02b` | Panel QR *Continue on your phone* / *Lanjutkan di HP* dihapus; kartu *Find Your Year* / *Cari Angkatan* selebar penuh 984×320 px, panah di tepi kanan; 1 interaksi tetap ke `TV-07` | Ekspor gambar `TV-02b` |
+| 78 papan non-detail (`TV-02`/`02b`, `TV-03`–`03e`, `TV-04`, `TV-06`–`TV-08`, `TV-12`, `TV-14b`, `TV-16`, `TV-18`–`TV-42`, plus pasangan `-ID`; `TV-13` dan `TV-14` tidak punya NavBar) | Tombol *On your phone* / *Buka di HP* di NavBar disembunyikan; 3 tombol lain 253 px, Language 177 px, jarak 16 px, bilah terisi penuh sampai tepi kanan (x 1032) | Pembacaan 78 papan: pola 253/253/253/177 dan tepi kanan 1032; ekspor `TV-07-ID` |
+| 18 papan detail dan state detail (`TV-05`, `TV-09`, `TV-10`, `TV-11`, `TV-15`, `TV-17`, `TV-43`–`TV-45`, plus `-ID`) | NavBar 5 tombol tidak diubah (193 px, Language 148 px); QR panel tetap di `TV-05`, `TV-17`, `TV-43`–`45`, `TV-10`; tombol *On your phone* tetap membuka `TV-09` | Ekspor `TV-05`; 7 papan EN dan 7 papan ID berlink ke `TV-09`/`TV-09-ID` |
+
+**Asumsi yang saya ambil (perlu persetujuan bila berbeda):**
+1. `TV-10` (*Still exploring?*) adalah dialog di atas layar detail (latar album + QR), jadi diperlakukan sebagai state detail: QR dan tombol dipertahankan. Sebelumnya sempat disembunyikan, lalu dikembalikan.
+2. `TV-15` (loading) dan `TV-17` (media gagal) dianggap state milik detail, sehingga tetap 5 tombol. `TV-17` memuat panel QR.
+3. `TV-11` (Then & Now, P1) tidak punya panel QR di draf, hanya tombol *On your phone*.
+4. `TV-13` (layar merek) tidak punya NavBar; tidak berubah.
+
+**Pemeriksaan ulang prototype (2026-12-15):** 102 papan TV, 930 interaksi, 0 tautan putus, 0 layar buntu, `TV-01` tetap elemen paling atas di Layers, halaman Galeri HP dan CMS Staf tidak disentuh. **1 layar tak terjangkau: `TV-13-ID`** (hanya muncul otomatis saat gangguan layanan dan `TV-D1` baru memuat versi EN; ada sebelum perubahan ini). Pemeriksaan batas kotak teks menandai kartu koleksi (kotak teks lebih lebar dari kartu karena padding, tidak terpotong di ekspor); layar yang diubah tidak meluber.
+
+**Temuan:** flow `Standing TV Interaktif` hilang dari halaman `01` saat pemeriksaan; dibuat ulang dan mulai di `TV-01`. Link Share belum diuji ulang di browser (lihat bagian 7 butir 4).
 
 ## 5. Versi Indonesia (dwibahasa) pada TV
 
@@ -93,8 +114,8 @@ Glosarium yang dipakai:
 2. Detail koleksi masih 3 template dengan nama berlabel "(contoh)" dan foto contoh berulang. Isi asli menunggu D-04.
 3. ~~Chip di `TV-43-ID` ("Angkatan 2005", "Teknik", "Singapura") jaraknya belum rata.~~ Selesai 2026-12-11: jarak antar-chip 12 px.
 4. Link Share belum dibuka ulang di tab baru (butuh izin browser dari user). Belum terbukti membuka `TV-01`, `HP-01`, `CMS-01`.
-5. `docs/design/DESIGN.md` masih tema full navy; perlu diselaraskan dengan gaya krem sebelum implementasi.
-6. `docs/design/flows/btb-legacy-p0.md` belum memuat 49 papan ID dan `TV-15` auto-advance (belum diperbarui 2026-12-11).
+5. ~~`docs/design/DESIGN.md` masih tema full navy; perlu diselaraskan dengan gaya krem sebelum implementasi.~~ Disinkronkan ke v1.2 (2026-12-15, menunggu review Shoko & Gate G2).
+6. ~~`docs/design/flows/btb-legacy-p0.md` belum memuat 49 papan ID dan `TV-15` auto-advance (belum diperbarui 2026-12-11).~~ Disinkronkan ke v1.2 (2026-12-15).
 7. Prototype HTML lokal (`docs/design/mockups`) belum disinkronkan dengan gaya baru.
 8. **G2 belum approved.**
 

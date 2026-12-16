@@ -1,6 +1,8 @@
+import type { ReactElement } from "react";
 import Link from "next/link";
-import { nextLocale, type Dictionary } from "@/lib/i18n/dictionary";
-import { buildLanguageSwitchHref, type Locale } from "@/lib/i18n/locale";
+import type { Dictionary } from "@/lib/i18n/dictionary";
+import type { Locale } from "@/lib/i18n/locale";
+import { buildNavItems, type NavItemKey } from "@/lib/kiosk/nav";
 import { BackIcon, CalendarIcon, HomeIcon, PhoneIcon } from "./KioskIcons";
 import { FORWARD_TRANSITION_TYPES } from "./ScreenTransition";
 
@@ -12,6 +14,11 @@ interface KioskNavBarProps {
   /** Parameter query aktif selain `lang` (mis. `year`, `decade`, `from`) agar tidak hilang saat ganti bahasa (AC-04.1). */
   readonly currentQuery?: Readonly<Record<string, string | undefined>>;
   readonly backHref?: string;
+  /**
+   * Tampilkan tombol "On your phone" / "Buka di HP". Hanya true di detail konten/album
+   * saat Galeri HP aktif; di luar itu tombol tidak dirender (Spec v1.2 BR-07, DESIGN.md v1.3 §4a).
+   */
+  readonly showOnPhone: boolean;
 }
 
 /** Bentuk satu tombol navbar (Penpot `NavBtn`: 193 x 128 px, radius 22). Warna diberikan terpisah. */
@@ -27,79 +34,99 @@ const TONE_ACTIVE_CURRENT = "bg-gold-bright text-[#082444] ring-4 ring-inset rin
 /** Tombol yang tidak tersedia: tetap terlihat, tetapi redup dan tidak bisa ditekan. */
 const BUTTON_DISABLED = `${BUTTON} ${TONE_DEFAULT} opacity-45`;
 
+const ICONS: Record<Exclude<NavItemKey, "language">, (props: { readonly className?: string }) => ReactElement> = {
+  back: BackIcon,
+  home: HomeIcon,
+  findYear: CalendarIcon,
+  onPhone: PhoneIcon,
+};
+
 /**
- * Bilah navigasi bawah (Penpot `TV / TV NavBar`, 1080 x 200 px): empat tombol 193 px,
- * tombol bahasa 148 px. "Find Your Year" selalu berwarna emas sesuai komponen.
+ * Bilah navigasi bawah (Penpot `TV / TV NavBar`, 1080 x 200 px).
+ * Dua varian (DESIGN.md v1.3 §4a):
+ * - detail: 5 tombol (Back, Home, Find Your Year, On your phone, Language 148 px),
+ * - non-detail: "On your phone" disembunyikan, tombol lain memenuhi lebar (Language 177 px).
  * Seluruh kontrol berada di 2/3 bawah layar dan minimal 96 px (AC-02.1).
  */
-export function KioskNavBar({ locale, dictionary, currentPath, currentQuery, backHref }: KioskNavBarProps) {
-  const otherLocale = nextLocale(locale);
-  const isHome = currentPath === "/kiosk";
-  const isYear = currentPath === "/kiosk/year";
-  const langHref = buildLanguageSwitchHref(currentPath, otherLocale, currentQuery);
+export function KioskNavBar({
+  locale,
+  dictionary,
+  currentPath,
+  currentQuery,
+  backHref,
+  showOnPhone,
+}: KioskNavBarProps) {
+  const items = buildNavItems({ locale, currentPath, currentQuery, backHref, showOnPhone });
+  const languageWidth = showOnPhone ? "w-[148px]" : "w-[177px]";
+
+  const labels: Record<Exclude<NavItemKey, "language">, string> = {
+    back: dictionary.navBack,
+    home: dictionary.navHome,
+    findYear: dictionary.navFindYear,
+    onPhone: dictionary.navOnPhone,
+  };
 
   return (
     <nav
       aria-label={dictionary.navAriaLabel}
       className="relative z-[1] flex h-[200px] shrink-0 items-start gap-4 border-t-[3px] border-wave-gold bg-nav px-12 pt-8"
     >
-      {backHref ? (
-        <Link href={backHref} data-kiosk-control="true" className={`${BUTTON} ${TONE_DEFAULT}`}>
-          <BackIcon className="text-white" />
-          {dictionary.navBack}
-        </Link>
-      ) : (
-        <span aria-disabled="true" title={dictionary.navBackDisabled} className={BUTTON_DISABLED}>
-          <BackIcon className="text-white" />
-          {dictionary.navBack}
-        </span>
-      )}
+      {items.map((item) => {
+        if (item.key === "language") {
+          return (
+            <Link
+              key={item.key}
+              href={item.href ?? "#"}
+              data-kiosk-control="true"
+              className={`flex h-32 ${languageWidth} shrink-0 flex-col items-center justify-center gap-2 rounded-[22px] border-[1.5px] border-white/20 bg-nav-button font-sans text-[20px] font-bold text-white`}
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-10 w-[116px] items-center gap-1 rounded-[20px] border border-white/20 bg-nav-deep/90 p-1"
+              >
+                <LanguageSegment active={locale === "en"}>EN</LanguageSegment>
+                <LanguageSegment active={locale === "id"}>ID</LanguageSegment>
+              </span>
+              {dictionary.navLanguage}
+            </Link>
+          );
+        }
 
-      <Link
-        href={`/kiosk?lang=${locale}`}
-        data-kiosk-control="true"
-        aria-current={isHome ? "page" : undefined}
-        transitionTypes={isHome ? undefined : FORWARD_TRANSITION_TYPES}
-        className={`${BUTTON} ${isHome ? TONE_CURRENT : TONE_DEFAULT}`}
-      >
-        <HomeIcon className="text-white" />
-        {dictionary.navHome}
-      </Link>
+        const Icon = ICONS[item.key];
+        const label = labels[item.key];
 
-      <Link
-        href={`/kiosk/year?lang=${locale}`}
-        data-kiosk-control="true"
-        aria-current={isYear ? "page" : undefined}
-        transitionTypes={isYear ? undefined : FORWARD_TRANSITION_TYPES}
-        className={`${BUTTON} ${isYear ? TONE_ACTIVE_CURRENT : TONE_ACTIVE}`}
-      >
-        <CalendarIcon className="text-[#002449]" />
-        {dictionary.navFindYear}
-      </Link>
+        if (!item.href) {
+          return (
+            <span
+              key={item.key}
+              aria-disabled="true"
+              title={item.key === "back" ? dictionary.navBackDisabled : dictionary.comingSoon}
+              className={BUTTON_DISABLED}
+            >
+              <Icon className={item.key === "onPhone" ? "text-[#f6ae54]" : "text-white"} />
+              {label}
+            </span>
+          );
+        }
 
-      <span
-        aria-disabled="true"
-        title={dictionary.comingSoon}
-        className={BUTTON_DISABLED}
-      >
-        <PhoneIcon className="text-[#f6ae54]" />
-        {dictionary.navOnPhone}
-      </span>
+        const tone = item.emphasis === "gold" ? TONE_ACTIVE : TONE_DEFAULT;
+        const currentTone = item.emphasis === "gold" ? TONE_ACTIVE_CURRENT : TONE_CURRENT;
+        const isForward = item.key === "home" || item.key === "findYear";
 
-      <Link
-        href={langHref}
-        data-kiosk-control="true"
-        className="flex h-32 w-[148px] shrink-0 flex-col items-center justify-center gap-2 rounded-[22px] border-[1.5px] border-white/20 bg-nav-button font-sans text-[20px] font-bold text-white"
-      >
-        <span
-          aria-hidden="true"
-          className="flex h-10 w-[116px] items-center gap-1 rounded-[20px] border border-white/20 bg-nav-deep/90 p-1"
-        >
-          <LanguageSegment active={locale === "en"}>EN</LanguageSegment>
-          <LanguageSegment active={locale === "id"}>ID</LanguageSegment>
-        </span>
-        {dictionary.navLanguage}
-      </Link>
+        return (
+          <Link
+            key={item.key}
+            href={item.href}
+            data-kiosk-control="true"
+            aria-current={item.current ? "page" : undefined}
+            transitionTypes={isForward && !item.current ? FORWARD_TRANSITION_TYPES : undefined}
+            className={`${BUTTON} ${item.current ? currentTone : tone}`}
+          >
+            <Icon className={item.emphasis === "gold" ? "text-[#002449]" : "text-white"} />
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

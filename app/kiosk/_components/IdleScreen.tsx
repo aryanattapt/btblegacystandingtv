@@ -28,7 +28,6 @@ interface IdleScreenProps {
   readonly slides: readonly IdleSlide[];
   readonly dictionary: Dictionary;
   readonly schoolName: string;
-  readonly galleryUrl: string | null;
 }
 
 /**
@@ -36,7 +35,7 @@ interface IdleScreenProps {
  * Playlist diperiksa ulang berkala setiap 30 detik (AC-01.3 & AC-09.2), dan dicoba pulih tiap 60 detik.
  * Sentuhan di area mana pun membuka Home (AC-01.2).
  */
-export function IdleScreen({ mode, slides, dictionary, schoolName, galleryUrl }: IdleScreenProps) {
+export function IdleScreen({ mode, slides, dictionary, schoolName }: IdleScreenProps) {
   const [liveMode, setLiveMode] = useState<IdleMode>(mode);
   const [liveSlides, setLiveSlides] = useState<readonly IdleSlide[]>(slides);
   const [index, setIndex] = useState(0);
@@ -151,25 +150,13 @@ export function IdleScreen({ mode, slides, dictionary, schoolName, galleryUrl }:
           ))}
         </div>
 
-        <div className="relative z-[1] mx-10 mb-12 flex items-center gap-12 rounded-[32px] border-2 border-[#f3b249]/45 bg-[#071f3a]/90 py-6 pl-8 pr-7 shadow-[0_12px_32px_rgba(2,11,23,0.45)]">
-          <div className="flex min-w-0 flex-1 flex-col items-start">
-            <TouchIcon className="h-[120px] w-[120px] shrink-0" />
-            <p className="mt-6 font-display text-[44px] leading-[1.15] text-white">{dictionary.idleTouch}</p>
+        {/* Penpot TV-01 & DESIGN.md v1.3: panel sentuh satu blok rata tengah selebar 920 px, tanpa QR. */}
+        <div className="relative z-[1] mx-auto mb-12 flex w-[920px] max-w-[calc(100%-80px)] flex-col items-center gap-6 rounded-[32px] border-2 border-[#f3b249]/45 bg-[#071f3a]/90 px-8 py-8 text-center shadow-[0_12px_32px_rgba(2,11,23,0.45)]">
+          <TouchIcon className="h-[120px] w-[120px] shrink-0" />
+          <div>
+            <p className="font-display text-[44px] leading-[1.15] text-white">{dictionary.idleTouch}</p>
             <p className="mt-2 font-sans text-[24px] font-medium text-[#d3e1f0]">{dictionary.idleTouchHint}</p>
           </div>
-          {galleryUrl && (
-            <div className="flex w-[300px] shrink-0 flex-col items-center rounded-[22px] border-[3px] border-[#f3b249] bg-white p-5 text-center">
-              {/* Kode QR belum digambar: pustakanya menunggu persetujuan. Kotak ini menandai tempatnya. */}
-              <div
-                aria-hidden="true"
-                className="flex h-[220px] w-[220px] items-center justify-center rounded-[16px] border-2 border-dashed border-[#c9d8e8] font-sans text-lg font-bold text-[#4a5d73]"
-              >
-                QR
-              </div>
-              <p className="mt-3 font-sans text-[20px] font-bold text-[#082444]">{dictionary.homePhoneTitle}</p>
-              <p className="mt-1 break-all font-sans text-[18px] font-medium text-[#4a5d73]">{galleryUrl}</p>
-            </div>
-          )}
         </div>
 
         <Link

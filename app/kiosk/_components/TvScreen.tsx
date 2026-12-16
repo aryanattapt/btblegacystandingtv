@@ -5,6 +5,8 @@ import { CampusSketch, Sparkle } from "./KioskDecor";
 import { ScreenTransition } from "./ScreenTransition";
 import { KioskHeader, type KioskSurface } from "./KioskHeader";
 import { KioskNavBar } from "./KioskNavBar";
+import { isGalleryEnabled } from "@/lib/kiosk/playlist";
+import { shouldShowPhoneAccess } from "@/lib/kiosk/qr";
 
 interface TvScreenProps {
   readonly locale: Locale;
@@ -20,6 +22,12 @@ interface TvScreenProps {
   readonly topMinHeight?: number | null;
   /** Tampilkan ornamen bintang kecil di dekat judul pada layar editorial. */
   readonly showSparkle?: boolean;
+  /**
+   * Izinkan tombol "On your phone" di layar ini. Default true: tombol tetap hanya dirender
+   * di rute detail konten/album saat Galeri HP aktif (Spec v1.2 BR-07). Layar status non-detail
+   * yang memakai rute detail (mis. TV-12 entri dicabut) mengisi false.
+   */
+  readonly allowPhoneAccess?: boolean;
   /** Lapisan di belakang header dan judul, misalnya foto hero. Harus memakai posisi absolut. */
   readonly backdrop?: ReactNode;
   /** Identitas dan judul halaman. Hanya boleh berada di sepertiga atas layar. */
@@ -58,6 +66,7 @@ export function TvScreen({
   surface = "editorial",
   topMinHeight = TOP_THIRD_PX,
   showSparkle = true,
+  allowPhoneAccess = true,
   backdrop,
   title,
   children,
@@ -65,6 +74,8 @@ export function TvScreen({
   // Pada Standing TV 1080×1920, 33.333vh = tepat 640px (AC-02.1).
   // Pada pratinjau layar pendek (desktop landscape), min() mencegah header menelan seluruh viewport.
   const topStyle = topMinHeight ? { minHeight: `min(${topMinHeight}px, 33.333vh)` } : undefined;
+  // Tombol "On your phone" hanya di detail konten/album saat Galeri HP aktif (Spec v1.2 BR-07, DESIGN.md v1.3 §4a).
+  const showOnPhone = allowPhoneAccess && shouldShowPhoneAccess(currentPath, isGalleryEnabled());
 
   return (
     <ScreenTransition>
@@ -92,6 +103,7 @@ export function TvScreen({
         currentPath={currentPath}
         currentQuery={currentQuery}
         backHref={backHref}
+        showOnPhone={showOnPhone}
       />
     </div>
     </ScreenTransition>

@@ -1,6 +1,10 @@
+import { createCmsContentRepository } from "@/lib/cms/content-repository";
+import { getCmsStore } from "@/lib/cms/store";
 import { SAMPLE_ENTRIES } from "./entries";
-import { sortForTimeline } from "./ordering";
+import { orderCollectionEntries } from "./ordering";
 import type { Entry } from "./types";
+
+export { orderCollectionEntries } from "./ordering";
 
 /**
  * Pintu baca konten untuk lapisan UI.
@@ -13,19 +17,6 @@ export interface ContentRepository {
   listPlaylist(limit: number): Promise<readonly Entry[]>;
   /** Seluruh entri yang tayang di kanal TV, untuk daftar angkatan (AC-03.1). */
   listAll(): Promise<readonly Entry[]>;
-}
-
-/**
- * Koleksi yang tampil sebagai linimasa dan diurutkan menurut tahun (AC-02.2).
- * Koleksi lain mempertahankan urutan masukan dari CMS.
- */
-const TIMELINE_COLLECTIONS = new Set(["school-timeline", "milestones"]);
-
-export function orderCollectionEntries(
-  collectionSlug: string,
-  entries: readonly Entry[],
-): readonly Entry[] {
-  return TIMELINE_COLLECTIONS.has(collectionSlug) ? sortForTimeline(entries) : entries;
 }
 
 export function createStaticContentRepository(
@@ -53,13 +44,17 @@ export function createStaticContentRepository(
   };
 }
 
-/** Sumber data konten, dikendalikan env CONTENT_SOURCE. */
+/** Sumber data konten, dikendalikan env CONTENT_SOURCE ("static" atau "cms"). */
 export function getContentRepository(): ContentRepository {
   const source = process.env.CONTENT_SOURCE ?? "static";
 
+  if (source === "cms") {
+    return createCmsContentRepository(getCmsStore());
+  }
+
   if (source === "postgres") {
     throw new Error(
-      "CONTENT_SOURCE=postgres belum siap: lapisan Postgres menunggu adapter data dari Tech Lead. Gunakan CONTENT_SOURCE=static.",
+      "CONTENT_SOURCE=postgres belum siap: lapisan Postgres menunggu adapter data dari Tech Lead. Gunakan CONTENT_SOURCE=static atau CONTENT_SOURCE=cms.",
     );
   }
 
