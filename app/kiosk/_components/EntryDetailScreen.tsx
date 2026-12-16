@@ -21,6 +21,8 @@ interface EntryDetailScreenProps {
   readonly currentQuery?: Readonly<Record<string, string | undefined>>;
   /** Alamat tujuan QR galeri (BR-07 & AC-05.2: detail atau fallback koleksi). Null bila galeri nonaktif. */
   readonly qrUrl: string | null;
+  /** I-02: false bila Galeri HP nonaktif atau belum punya konten berizin gallery. */
+  readonly allowPhoneAccess: boolean;
 }
 
 /**
@@ -39,6 +41,7 @@ export function EntryDetailScreen({
   currentPath,
   currentQuery,
   qrUrl,
+  allowPhoneAccess,
 }: EntryDetailScreenProps) {
   const title = pickText(entry.title, locale);
   const summary = clampTvSummary(pickText(entry.shortSummary, locale).value);
@@ -194,6 +197,7 @@ export function EntryDetailScreen({
       currentQuery={currentQuery}
       backHref={backHref}
       topMinHeight={null}
+      allowPhoneAccess={allowPhoneAccess}
       title={
         <>
           <p className="inline-flex h-[42px] w-fit items-center rounded-full bg-gold-bright px-5 font-sans text-[20px] font-extrabold uppercase tracking-[0.02em] text-[#082444]">

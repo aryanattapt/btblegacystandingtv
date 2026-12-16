@@ -11,7 +11,7 @@ import { parseFromParam, parseYearOriginParam, pickText } from "@/lib/content/fi
 import { formatTranslationFallback, getDictionary } from "@/lib/i18n/dictionary";
 import { resolveLocale } from "@/lib/i18n/locale";
 import { detailTemplateFor } from "@/lib/catalog/detail-template";
-import { galleryUrlForEntry } from "@/lib/kiosk/playlist";
+import { galleryUrlForEntry, isGalleryChannelAvailable } from "@/lib/kiosk/playlist";
 import { findKioskEntry } from "@/lib/kiosk/visibility";
 
 export const dynamic = "force-dynamic";
@@ -79,8 +79,9 @@ export default async function EntryPage({ params, searchParams }: EntryPageProps
     year: validYear,
   };
 
-  // BR-07 & AC-05.2: QR mengarah ke entri bila berizin galeri, atau turun ke koleksi induknya.
-  const qrUrl = galleryUrlForEntry(entry);
+  // BR-07 & AC-05.2 / I-02: QR hanya tampil bila Galeri HP aktif DAN ada konten berizin gallery.
+  const galleryAvailable = await isGalleryChannelAvailable();
+  const qrUrl = galleryUrlForEntry(entry, galleryAvailable);
 
   // TV-43 sampai TV-45: koleksi Alumni Stories, Hall of Fame, dan People Who Shaped BTB memakai template detailnya.
   const template = menu ? detailTemplateFor(menu.slug) : null;
@@ -99,6 +100,7 @@ export default async function EntryPage({ params, searchParams }: EntryPageProps
           currentPath={`/kiosk/entry/${entry.id}`}
           currentQuery={currentQuery}
           qrUrl={qrUrl}
+          allowPhoneAccess={galleryAvailable}
         />
         <EntryAvailabilityGuard entryId={entry.id} locale={locale} />
       </>
@@ -126,6 +128,7 @@ export default async function EntryPage({ params, searchParams }: EntryPageProps
           currentQuery={currentQuery}
           backHref={backHref}
           topMinHeight={null}
+          allowPhoneAccess={galleryAvailable}
           title={
             <>
               <p className="inline-flex h-[42px] w-fit items-center rounded-full bg-gold-bright px-5 font-sans text-[20px] font-extrabold uppercase tracking-[0.04em] text-[#082444]">
@@ -168,6 +171,7 @@ export default async function EntryPage({ params, searchParams }: EntryPageProps
         currentQuery={currentQuery}
         backHref={backHref}
         topMinHeight={null}
+        allowPhoneAccess={galleryAvailable}
         title={
           <>
             <p className="inline-flex h-[42px] w-fit items-center rounded-full bg-gold-bright px-5 font-sans text-[20px] font-extrabold uppercase tracking-[0.04em] text-[#082444]">
