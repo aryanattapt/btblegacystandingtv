@@ -24,6 +24,14 @@ export interface ChannelGrant {
   readonly grantedBy: string;
 }
 
+/** Alasan pencabutan/arsip; privat untuk jejak internal dan tidak masuk ringkasan audit (I-04). */
+export interface PrivateReason {
+  readonly action: "revoke-gallery" | "revoke-nameSearch" | "revoke-kiosk" | "archive";
+  readonly reason: string;
+  readonly at: string;
+  readonly by: string;
+}
+
 export interface CmsImage {
   readonly id: string;
   readonly src: string | null;
@@ -48,6 +56,8 @@ export interface CmsEntry {
   readonly year: number | null;
   readonly images: readonly CmsImage[];
   readonly permissions: Partial<Record<Channel, ChannelGrant>>;
+  /** Alasan pencabutan izin atau pengarsipan; tidak pernah ditulis ke ringkasan audit. */
+  readonly privateReasons?: readonly PrivateReason[];
   readonly reviewNote: string | null;
   readonly createdAt: string;
   readonly createdBy: string;

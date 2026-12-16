@@ -1,6 +1,6 @@
 import { MAIN_MENUS } from "@/lib/catalog/menus";
 import type { LocalizedText } from "@/lib/catalog/types";
-import type { FieldError, DraftInput, CmsEntry } from "./types";
+import type { Channel, FieldError, DraftInput, CmsEntry } from "./types";
 
 /** Batas ringkasan pendek TV (BR-02). */
 export const TV_SUMMARY_MAX = 120;
@@ -9,6 +9,23 @@ export const TV_SUMMARY_MAX = 120;
 export const YEAR_REQUIRED_COLLECTIONS = new Set(["class-photos", "graduation-memories"]);
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/** Kanal izin yang sah (BR-03). Nilai dari form wajib diperiksa terhadap daftar ini (I-06). */
+export const CHANNELS: readonly Channel[] = ["kiosk", "gallery", "nameSearch"];
+
+export function parseChannel(raw: string): Channel | null {
+  return (CHANNELS as readonly string[]).includes(raw) ? (raw as Channel) : null;
+}
+
+export function isChannel(raw: unknown): raw is Channel {
+  return typeof raw === "string" && (CHANNELS as readonly string[]).includes(raw);
+}
+
+/** Path aset lokal untuk foto: diawali satu `/`, bukan URL luar atau protocol-relative (I-03). */
+export function isAllowedImageSrc(src: string): boolean {
+  if (!/^\/(?!\/)[A-Za-z0-9._~%!$&'()*+,;=:@/-]+$/.test(src)) return false;
+  return !src.split("/").some((segment) => segment === "..");
+}
 
 function filled(text: string | undefined): boolean {
   return typeof text === "string" && text.trim().length > 0;
@@ -32,7 +49,21 @@ export function collectionBelongsToMenu(menuSlug: string, collectionSlug: string
 }
 
 /** Label field dalam bahasa Indonesia untuk ditampilkan di formulir CMS. */
+const IMAGE_FIELD_PATTERN = /^images\.(\d+)\.(alt|caption)\.(en|id)$/;
+const IMAGE_SRC_PATTERN = /^images\.(\d+)\.src$/;
+
 export function describeField(field: string): string {
+  const imageMatch = IMAGE_FIELD_PATTERN.exec(field);
+  if (imageMatch) {
+    const index = Number(imageMatch[1] ?? "0") + 1;
+    const kind = imageMatch[2] === "alt" ? "Teks alternatif" : "Caption";
+    const locale = (imageMatch[3] ?? "").toUpperCase();
+    return `${kind} foto ${index} (${locale})`;
+  }
+  const srcMatch = IMAGE_SRC_PATTERN.exec(field);
+  if (srcMatch) {
+    return `Alamat foto ${Number(srcMatch[1] ?? "0") + 1}`;
+  }
   const labels: Record<string, string> = {
     id: "Slug",
     menuSlug: "Menu",
@@ -41,6 +72,9 @@ export function describeField(field: string): string {
     "title.id": "Judul (ID)",
     "shortSummary.en": "Ringkasan TV (EN)",
     "shortSummary.id": "Ringkasan TV (ID)",
+    "alt": "Teks alternatif foto",
+    "caption": "Caption foto",
+    "src": "Alamat gambar",
     "narrative.en": "Narasi (EN)",
     "narrative.id": "Narasi (ID)",
     year: "Angkatan",
@@ -134,21 +168,33 @@ export function validateEntryForReview(
     errors.push({ field: "year", message: "Angkatan wajib diisi untuk koleksi ini" });
   }
 
-  if (entry.kind === "album") {
-    if (entry.images.length === 0) {
-      errors.push({ field: "images", message: "Album wajib memiliki minimal satu foto" });
-    }
-    entry.images.forEach((image, index) => {
-      (["en", "id"] as const).forEach((locale) => {
-        if (!filled(image.alt?.[locale])) {
-          errors.push({
-            field: `images.${index}.alt.${locale}`,
-            message: `Teks alternatif foto ${index + 1} wajib diisi (${locale.toUpperCase()})`,
-          });
-        }
-      });
-    });
+  if (entry.kind === "album" && entry.images.length === 0) {
+    errors.push({ field: "images", message: "Album wajib memiliki minimal satu foto" });
   }
+
+  // BR-02: alt dan caption dwibahasa wajib untuk semua foto, termasuk artikel (I-08).
+  entry.images.forEach((image, index) => {
+    if (image.src !== null && image.src !== undefined && !isAllowedImageSrc(image.src)) {
+      errors.push({
+        field: `images.${index}.src`,
+        message: `Alamat foto ${index + 1} harus path lokal yang diawali '/'`,
+      });
+    }
+    (["en", "id"] as const).forEach((locale) => {
+      if (!filled(image.alt?.[locale])) {
+        errors.push({
+          field: `images.${index}.alt.${locale}`,
+          message: `Teks alternatif foto ${index + 1} wajib diisi (${locale.toUpperCase()})`,
+        });
+      }
+      if (!filled(image.caption?.[locale])) {
+        errors.push({
+          field: `images.${index}.caption.${locale}`,
+          message: `Caption foto ${index + 1} wajib diisi (${locale.toUpperCase()})`,
+        });
+      }
+    });
+  });
 
   return errors;
 }

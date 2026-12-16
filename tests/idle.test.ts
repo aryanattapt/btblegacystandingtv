@@ -72,4 +72,11 @@ describe("QR detail & fallback koleksi (BR-07 & AC-05.2)", () => {
       "https://gallery.example.com/gallery/our-history/the-beginning",
     );
   });
+
+  it("menyembunyikan QR saat Galeri HP aktif tetapi nol entri berizin gallery (I-02)", () => {
+    process.env.GALLERY_ENABLED = "true";
+    process.env.GALLERY_PUBLIC_URL = "https://gallery.example.com";
+    expect(galleryUrlForEntry(sampleEntry, false)).toBeNull();
+    expect(galleryUrlForEntry({ ...sampleEntry, galleryAllowed: false }, false)).toBeNull();
+  });
 });

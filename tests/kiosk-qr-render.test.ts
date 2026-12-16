@@ -1,3 +1,6 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -145,5 +148,65 @@ describe("detail /kiosk/entry/[id] mengikuti Spec v1.2 & AC-05.2", () => {
     const html = await renderEntry("tidak-ada");
     expect(html).toContain("This item is no longer available");
     expect(html).not.toContain("On your phone");
+  });
+});
+
+describe("I-02: Galeri HP aktif tetapi nol entri berizin gallery", () => {
+  it("detail tidak menampilkan QR maupun On your phone", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "btb-kiosk-i02-"));
+    const cmsFile = join(dir, "cms.json");
+    const now = "2026-12-16T06:00:00.000Z";
+    await writeFile(
+      cmsFile,
+      JSON.stringify({
+        staff: [],
+        audit: [],
+        playlist: { version: 0, items: [], updatedAt: "", updatedBy: "" },
+        entries: [
+          {
+            id: "cms-article-1",
+            contentVersion: 1,
+            revision: 1,
+            status: "published",
+            menuSlug: "our-history",
+            collectionSlug: "milestones",
+            kind: "article",
+            title: { en: "CMS Article", id: "Artikel CMS" },
+            shortSummary: { en: "Summary", id: "Ringkasan" },
+            narrative: { en: "Narrative", id: "Narasi" },
+            year: 2010,
+            images: [],
+            permissions: { kiosk: { evidence: "Surat", grantedAt: now, grantedBy: "staff-publisher" } },
+            reviewNote: null,
+            createdAt: now,
+            createdBy: "staff-editor",
+            updatedAt: now,
+            updatedBy: "staff-publisher",
+          },
+        ],
+      }),
+      "utf8",
+    );
+
+    const prevSource = process.env.CONTENT_SOURCE;
+    const prevFile = process.env.CMS_DATA_FILE;
+    process.env.CONTENT_SOURCE = "cms";
+    process.env.CMS_DATA_FILE = cmsFile;
+    try {
+      const element = await EntryPage({
+        params: Promise.resolve({ id: "cms-article-1" }),
+        searchParams: Promise.resolve({ lang: "en" }),
+      });
+      const html = renderToStaticMarkup(element);
+      expect(html).toContain("CMS Article");
+      expect(html).not.toContain("On your phone");
+      expect(html).not.toContain("Take this home");
+    } finally {
+      if (prevSource === undefined) delete process.env.CONTENT_SOURCE;
+      else process.env.CONTENT_SOURCE = prevSource;
+      if (prevFile === undefined) delete process.env.CMS_DATA_FILE;
+      else process.env.CMS_DATA_FILE = prevFile;
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

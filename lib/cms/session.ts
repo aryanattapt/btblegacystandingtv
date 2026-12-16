@@ -4,7 +4,15 @@ export const SESSION_COOKIE = "btb_admin_session";
 export const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 
 function sessionSecret(): string {
-  const fromEnv = process.env.ADMIN_SESSION_SECRET;
+  const fromEnv = process.env.ADMIN_SESSION_SECRET?.trim();
+  if (process.env.NODE_ENV === "production") {
+    if (!fromEnv || fromEnv.length < 16) {
+      throw new Error(
+        "ADMIN_SESSION_SECRET wajib diisi minimal 16 karakter di produksi untuk menandatangani token sesi CMS.",
+      );
+    }
+    return fromEnv;
+  }
   if (fromEnv && fromEnv.length >= 16) return fromEnv;
 
   // Tanpa env (dev lokal): rahasia acak per proses. Sesi hilang saat server dimulai ulang.

@@ -1,11 +1,9 @@
 /**
  * Autentikasi staf CMS.
  * Penyedia OIDC resmi belum ditentukan (D-02), jadi untuk pengembangan lokal
- * tersedia login mock yang hanya aktif bila diizinkan eksplisit.
+ * tersedia login mock. Login mock SELALU mati di produksi, apa pun nilai env.
  */
 export function isMockOidcEnabled(): boolean {
-  const flag = process.env.ADMIN_MOCK_OIDC;
-  if (flag === "true") return true;
-  if (flag === "false") return false;
-  return process.env.NODE_ENV !== "production";
+  if (process.env.NODE_ENV === "production") return false;
+  return process.env.ADMIN_MOCK_OIDC === "true";
 }

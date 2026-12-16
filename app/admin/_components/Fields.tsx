@@ -9,6 +9,7 @@ interface BilingualFieldProps {
   readonly multiline?: boolean;
   readonly maxLength?: number;
   readonly disabled?: boolean;
+  readonly required?: boolean;
   readonly hint?: string;
 }
 
@@ -21,6 +22,7 @@ export function BilingualField({
   multiline = false,
   maxLength,
   disabled = false,
+  required = false,
   hint,
 }: BilingualFieldProps) {
   return (
@@ -42,6 +44,7 @@ export function BilingualField({
                 maxLength={maxLength}
                 rows={4}
                 disabled={disabled}
+                required={required}
                 aria-label={`${label} (${locale.toUpperCase()})`}
                 className={inputClass}
               />
@@ -52,6 +55,7 @@ export function BilingualField({
                 defaultValue={locale === "en" ? defaultEn : defaultId}
                 maxLength={maxLength}
                 disabled={disabled}
+                required={required}
                 aria-label={`${label} (${locale.toUpperCase()})`}
                 className={inputClass}
               />

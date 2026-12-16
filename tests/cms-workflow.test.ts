@@ -57,7 +57,7 @@ function stateWithPublishedEntry(input: Partial<DraftInput> = {}): { state: CmsS
   const published = publishEntry(
     afterReview,
     publisher,
-    { entryId: entry.id, evidence: { kiosk: "Surat izin 001/K/2026" } },
+    { entryId: entry.id, expectedRevision: entry.revision, evidence: { kiosk: "Surat izin 001/K/2026" } },
     NOW,
   );
   if (!published.ok) throw new Error(`publish gagal: ${published.message}`);
@@ -263,14 +263,14 @@ describe("ajukan review (AC-07.3)", () => {
 describe("review & publish (AC-08)", () => {
   it("menolak Editor yang mencoba menerbitkan (403 FORBIDDEN)", () => {
     const { state, entry } = stateWithReviewEntry();
-    const result = publishEntry(state, editor, { entryId: entry.id, evidence: { kiosk: "Surat" } }, LATER);
+    const result = publishEntry(state, editor, { entryId: entry.id, expectedRevision: entry.revision, evidence: { kiosk: "Surat" } }, LATER);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.code).toBe("FORBIDDEN");
   });
 
   it("menolak publish tanpa bukti izin kiosk (422 PUBLISH_BLOCKED)", () => {
     const { state, entry } = stateWithReviewEntry();
-    const result = publishEntry(state, publisher, { entryId: entry.id, evidence: { kiosk: "   " } }, LATER);
+    const result = publishEntry(state, publisher, { entryId: entry.id, expectedRevision: entry.revision, evidence: { kiosk: "   " } }, LATER);
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.code).toBe("PUBLISH_BLOCKED");
     expect(state.entries.find((item) => item.id === entry.id)?.status).toBe("in_review");
@@ -282,7 +282,7 @@ describe("review & publish (AC-08)", () => {
     const result = publishEntry(
       state,
       publisher,
-      { entryId: entry.id, evidence: { kiosk: evidenceText, gallery: "Formulir galeri 12/G" } },
+      { entryId: entry.id, expectedRevision: entry.revision, evidence: { kiosk: evidenceText, gallery: "Formulir galeri 12/G" } },
       LATER,
     );
     expect(result.ok).toBe(true);
@@ -312,6 +312,7 @@ describe("review & publish (AC-08)", () => {
   });
 
   it("mencabut izin gallery ikut mencabut nameSearch dan alasan wajib diisi", () => {
+    process.env.ALUMNI_NAME_SEARCH_ENABLED = "true";
     const { state, entry } = stateWithPublishedEntry();
     const granted = updateChannelPermission(state, publisher, { entryId: entry.id, channel: "nameSearch", action: "grant", evidence: "Bukti NS" }, LATER);
     expect(granted.ok).toBe(true);
@@ -391,7 +392,7 @@ describe("playlist mode idle (US-09)", () => {
     const published = publishEntry(
       submitted.state,
       publisher,
-      { entryId: entry.id, evidence: { kiosk: "Surat izin" } },
+      { entryId: entry.id, expectedRevision: submitted.data.entry.revision, evidence: { kiosk: "Surat izin" } },
       NOW,
     );
     if (!published.ok) throw new Error("gagal publish");

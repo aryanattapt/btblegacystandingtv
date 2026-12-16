@@ -1,5 +1,6 @@
 import type { LocalizedText } from "@/lib/catalog/types";
-import { validateDraftInput, validateEntryForReview } from "./validation";
+import { isNameSearchEnabled } from "./flags";
+import { isAllowedImageSrc, isChannel, validateDraftInput, validateEntryForReview } from "./validation";
 import type {
   AuditEvent,
   Channel,
@@ -10,6 +11,7 @@ import type {
   DraftInput,
   FieldError,
   PlaylistItem,
+  PrivateReason,
   StaffUser,
 } from "./types";
 
@@ -205,6 +207,55 @@ export function saveDraft(
   return { ok: true, state: nextState, data: { entry: next } };
 }
 
+export type DraftSubmitResult =
+  | {
+      readonly ok: true;
+      readonly state: CmsState;
+      readonly submitted: true;
+      readonly entry: CmsEntry;
+    }
+  | {
+      readonly ok: true;
+      readonly state: CmsState;
+      readonly submitted: false;
+      readonly entry: CmsEntry;
+      readonly fields: readonly FieldError[];
+      readonly message: string;
+    }
+  | CmsFailure;
+
+/**
+ * B-04: "Ajukan review" menyimpan seluruh isian form lebih dulu (dengan cek revisi),
+ * lalu mengajukan review dalam operasi yang sama. Bila validasi review gagal, draf
+ * yang sudah diperbarui tetap tersimpan dan status tetap draft.
+ */
+export function saveDraftAndSubmitForReview(
+  state: CmsState,
+  actor: StaffUser,
+  input: SaveDraftInput,
+  now: string,
+): DraftSubmitResult {
+  const saved = saveDraft(state, actor, input, now);
+  if (!saved.ok) return saved;
+
+  const entry = saved.data.entry;
+  const errors = validateEntryForReview(entry);
+  if (errors.length > 0) {
+    return {
+      ok: true,
+      state: saved.state,
+      submitted: false,
+      entry,
+      fields: errors,
+      message: "Draf tersimpan, tetapi masih ada isian yang belum lengkap untuk diajukan review.",
+    };
+  }
+
+  const submitted = submitForReview(saved.state, actor, entry.id, now);
+  if (!submitted.ok) return submitted;
+  return { ok: true, state: submitted.state, submitted: true, entry: submitted.data.entry };
+}
+
 export function addEntryImage(
   state: CmsState,
   actor: StaffUser,
@@ -229,12 +280,19 @@ export function addEntryImage(
     });
   }
 
+  const src = input.src?.trim() ? input.src.trim() : null;
+  if (src !== null && !isAllowedImageSrc(src)) {
+    return fail("VALIDATION_FAILED", "Alamat foto harus berupa path lokal yang diawali '/'", {
+      fields: [{ field: "src", message: "Gunakan path lokal, mis. /samples/foto.jpg" }],
+    });
+  }
+
   let nextId = `img-${existing.images.length + 1}`;
   while (existing.images.some((image) => image.id === nextId)) nextId = `${nextId}-b`;
 
   const image: CmsImage = {
     id: nextId,
-    src: input.src?.trim() ? input.src.trim() : null,
+    src,
     alt: input.alt,
     caption: input.caption,
   };
@@ -380,7 +438,7 @@ export interface PublishEvidence {
 export function publishEntry(
   state: CmsState,
   actor: StaffUser,
-  input: { readonly entryId: string; readonly evidence: PublishEvidence },
+  input: { readonly entryId: string; readonly expectedRevision: number; readonly evidence: PublishEvidence },
   now: string,
 ): CmsResult<{ entry: CmsEntry }> {
   if (!isPublisher(actor)) return fail("FORBIDDEN", "Hanya Publisher yang dapat menerbitkan konten.");
@@ -388,6 +446,12 @@ export function publishEntry(
   if (!existing) return fail("NOT_FOUND", "Entri tidak ditemukan");
   if (existing.status !== "in_review") {
     return fail("INVALID_STATE", "Hanya entri berstatus in_review yang dapat diterbitkan.");
+  }
+  // I-07: Publisher hanya boleh menerbitkan revisi yang benar-benar ia tinjau.
+  if (input.expectedRevision !== existing.revision) {
+    return fail("CONFLICT", "Entri sudah berubah sejak halaman dibuka. Muat versi terbaru sebelum menerbitkan.", {
+      currentRevision: existing.revision,
+    });
   }
 
   const kioskEvidence = input.evidence.kiosk.trim();
@@ -437,6 +501,9 @@ export function updateChannelPermission(
   now: string,
 ): CmsResult<{ entry: CmsEntry }> {
   if (!isPublisher(actor)) return fail("FORBIDDEN", "Hanya Publisher yang dapat mengubah izin kanal.");
+  if (!isChannel(input.channel)) {
+    return fail("INVALID_INPUT", "Kanal izin tidak dikenal.");
+  }
   const existing = findEntry(state, input.entryId);
   if (!existing) return fail("NOT_FOUND", "Entri tidak ditemukan");
   if (existing.status !== "published") {
@@ -446,6 +513,9 @@ export function updateChannelPermission(
   if (input.action === "grant") {
     if (input.channel === "kiosk") {
       return fail("INVALID_INPUT", "Izin kiosk diberikan saat penerbitan.");
+    }
+    if (input.channel === "nameSearch" && !isNameSearchEnabled()) {
+      return fail("INVALID_INPUT", "Pencarian Nama (P1) sedang nonaktif.");
     }
     const evidence = input.evidence?.trim() ?? "";
     if (!evidence) return fail("INVALID_INPUT", "Bukti izin wajib diisi.");
@@ -482,9 +552,21 @@ export function updateChannelPermission(
     delete permissions.nameSearch;
   }
 
+  const reasonAction: PrivateReason["action"] =
+    input.channel === "kiosk"
+      ? "revoke-kiosk"
+      : input.channel === "gallery"
+        ? "revoke-gallery"
+        : "revoke-nameSearch";
+  const privateReasons: readonly PrivateReason[] = [
+    ...(existing.privateReasons ?? []),
+    { action: reasonAction, reason, at: now, by: actor.id },
+  ];
+
   let next: CmsEntry = {
     ...existing,
     permissions,
+    privateReasons,
     revision: existing.revision + 1,
     updatedAt: now,
     updatedBy: actor.id,
@@ -515,12 +597,17 @@ export function archiveEntry(
   if (existing.status !== "published") {
     return fail("INVALID_STATE", "Hanya entri tayang yang dapat diarsipkan.");
   }
-  if (!input.reason.trim()) return fail("INVALID_INPUT", "Alasan pengarsipan wajib diisi.");
+  const reason = input.reason.trim();
+  if (!reason) return fail("INVALID_INPUT", "Alasan pengarsipan wajib diisi.");
 
   const next: CmsEntry = {
     ...existing,
     status: "archived",
     permissions: {},
+    privateReasons: [
+      ...(existing.privateReasons ?? []),
+      { action: "archive", reason, at: now, by: actor.id },
+    ],
     revision: existing.revision + 1,
     updatedAt: now,
     updatedBy: actor.id,

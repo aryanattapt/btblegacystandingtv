@@ -5,7 +5,7 @@ Catatan progres kode Standing TV. Catatan desain Penpot ada di [docs/design/prog
 - **Tanggal:** 2026-12-15
 - **Repo:** `E:\Client Projects\BTB Standing TV`, branch `main`
 - **Status kode:** perubahan Change Request pembatasan QR (Spec v1.2) ada di working tree; perubahan `docs/specs/` dan `docs/design/` milik Tomoe & Shoko tidak ikut diubah.
-- **Verifikasi terakhir:** `npm run typecheck`, `npm run lint`, `npm test` (**18 file / 142 test**), dan `npm run build` seluruhnya lulus. Layar yang disebut "terverifikasi" sudah dibuka di browser lokal pada 1080×1920. Transisi diperiksa lewat pemanggilan View Transitions API, bukan dilihat bergerak.
+- **Verifikasi terakhir:** `npm run typecheck`, `npm run lint`, `npm test` (**25 file / 185 test**), dan `npm run build` seluruhnya lulus. Layar yang disebut "terverifikasi" sudah dibuka di browser lokal; perbaikan code review 2026-12-16 diverifikasi lewat unit test dan browser lokal (lihat bagian perbaikan code review).
 
 ## Status layar (Penpot → kode)
 
@@ -102,6 +102,37 @@ Aturan baru: QR dan tombol *On your phone* / *Buka di HP* hanya ada di detail ko
 - **Kamus:** kunci `idleScanHint`, `idleScanDisabled`, `homePhoneTitle` dihapus dari `lib/i18n/dictionary.ts` (tidak lagi terpakai).
 - **Unit test baru:** `tests/kiosk-qr-policy.test.ts` (8 test aturan rute & susunan tombol) dan `tests/kiosk-qr-render.test.ts` (10 test render HTML untuk Idle, Home, Submenu, Daftar Koleksi, Find Your Year, detail, TV-12, dan `DetailPanel`).
 - **Cek browser lokal 1080×1920 (15 Des 2026):** `GALLERY_ENABLED=true` — teks terlihat di DOM: Idle/Home/Submenu/Daftar Koleksi/Find Your Year tidak memuat "On your phone" maupun "QR"; detail memuat "On your phone", "Take this home", dan kotak QR. `GALLERY_ENABLED=false` — detail juga tidak memuat ketiganya. Tangkapan layar: Idle (panel tengah tanpa QR), Home (CTA penuh + 4 tombol), detail (panel QR + 5 tombol).
+
+## Perbaikan code review ke-1 (B-01 s.d. B-04, I-01 s.d. I-09) — 2026-12-16
+
+Seluruh temuan `docs/reviews/cms-and-qr-update.md` ditindaklanjuti di branch `feat/cms-and-qr-update`.
+
+- **B-01 (blocking) login mock di produksi:** `lib/cms/oidc.ts` selalu mengembalikan `false` saat `NODE_ENV=production`, apa pun `ADMIN_MOCK_OIDC`; `.env.example` kini `ADMIN_MOCK_OIDC=false`. Test: `tests/cms-review-security.test.ts`.
+- **B-02 (blocking) aksi bersamaan saling menimpa:** `CmsStore.update(fn)` mengantrekan baca-ubah-tulis dalam satu proses untuk store memori dan berkas; nama berkas sementara memakai UUID; semua server action di `app/admin/actions.ts` memakai `update`. Test: `tests/cms-store.test.ts` (20 putaran cabut izin bersamaan dengan buat draf, 20 draf bersamaan tanpa ENOENT, mutasi gagal tidak menimpa). Batas: antrean hanya satu proses, jalankan satu instance sampai adapter PostgreSQL ada.
+- **B-03 (blocking) ketikan hilang saat simpan gagal:** `ActionForm` mengirim lewat `onSubmit` + `useTransition` (bukan `<form action>`), sehingga React tidak me-reset input tak-terkontrol. Diuji di browser lokal (production build) untuk konflik 409, galat validasi 422, dan sesi berakhir: sebelum perbaikan ketikan kembali ke nilai server, sesudah perbaikan nilai yang diketik tetap utuh.
+- **B-04 (blocking) "Ajukan review" membuang perubahan:** fungsi murni `saveDraftAndSubmitForReview` menyimpan form (dengan `expectedRevision`) lalu mengajukan; bila validasi review gagal, draf yang diperbarui tetap tersimpan (status `draft`, revisi naik) dan kolom kurang dikembalikan. `draftAction` memakai jalur ini. Test: `tests/cms-draft-submit.test.ts`.
+- **I-01:** `resolveCmsDataFile` memakai `?.trim() ||` sehingga `CMS_DATA_FILE` kosong jatuh ke `.data/cms.json`. Test di `tests/cms-store.test.ts`.
+- **I-02:** `hasGalleryContent`/`isGalleryChannelAvailable` di `lib/kiosk/playlist.ts`; QR (`galleryUrlForEntry`) dan tombol *On your phone* (`allowPhoneAccess`) disembunyikan bila Galeri HP aktif tetapi nol entri berizin `gallery`. Test: `tests/idle.test.ts` dan render `tests/kiosk-qr-render.test.ts`.
+- **I-03:** `isAllowedImageSrc` hanya menerima path lokal yang diawali satu `/` (tanpa `//`, tanpa `..`); diperiksa saat menambah foto (422) dan saat validasi review.
+- **I-04:** `CmsEntry.privateReasons` menyimpan alasan pencabutan/arsip (aksi, alasan, waktu, staf) hanya di entri; ringkasan audit tidak memuat alasan. Test: `tests/cms-review-rules.test.ts`.
+- **I-05:** `ActionForm` menerima `confirm` dan menampilkan dialog konfirmasi dampak per kanal (≤60 detik) sesuai mockup `CMS-06` untuk cabut izin galeri/pencarian nama/kiosk dan arsipkan; batal menutup dialog tanpa perubahan.
+- **I-06:** `parseChannel`/`isChannel` di `lib/cms/validation.ts`; server action dan workflow menolak kanal di luar `kiosk|gallery|nameSearch`. Pemberian izin `nameSearch` ditolak saat `ALUMNI_NAME_SEARCH_ENABLED` tidak `true`; UI hanya menampilkan bagian Pencarian Nama saat flag aktif.
+- **I-07:** `publishEntry` mewajibkan `expectedRevision` dan membalas `CONFLICT` bila entri berubah sejak halaman dibuka; formulir review mengirim revisi otomatis.
+- **I-08:** `validateEntryForReview` mewajibkan teks alternatif dan caption dwibahasa EN/ID untuk semua foto (termasuk artikel), bukan hanya album.
+- **I-09:** di produksi `createSessionToken` melempar galat jelas bila `ADMIN_SESSION_SECRET` kosong atau < 16 karakter.
+- **Nit/suggestion:** komentar `lib/cms/content-repository.ts` dirapikan; `docs/COMMANDS.md` memuat rute CMS dan cara menjalankan CMS lokal; bagian Pencarian Nama mengikuti flag P1.
+- **Verifikasi:** `npm run typecheck`, `npm run lint`, `npm test` (22 file / 170 test), `npm run build` lulus; uji browser lokal untuk B-03 (3 skenario), B-04, dan dialog CMS-06 (I-05).
+- **Tetap di luar putaran ini (sudah disepakati):** QR asli AC-05.1 (pustaka QR) dan unggah berkas foto fisik AC-07.2.
+
+## Perbaikan Review ke-2 (B-05, I-10, I-11, I-12 + suggestion/nit) — 2026-12-16
+
+- **B-05 (blocking) isian privat berpotensi masuk URL tanpa JS:** `ActionForm` kini selalu memasang `method="post"` dan tombol kirim (utama, submit kedua, tombol dialog konfirmasi) nonaktif sampai hidrasi selesai. Status siap dihitung dengan `useSyncExternalStore` (snapshot server `false`, klien `true`) agar tidak memakai setState di effect. Test render `tests/action-form-render.test.ts` gagal 4/4 pada `ActionForm` lama dan lulus sesudah perbaikan.
+- **I-10 form tambah foto diulang:** prop `resetOnSuccess` pada `ActionForm` memanggil `form.reset()` hanya setelah aksi sukses; field teks alternatif & caption pada form tambah foto kini wajib (EN & ID) sehingga klik kedua setelah form kosong dicegah validasi browser. Bukti browser: tambah foto pertama → field kosong dan hanya `img-1`; klik kedua → tetap 1 foto; kirim URL luar → pesan galat tampil dan ketikan tetap utuh.
+- **I-11 rename gagal sementara di Windows:** `renameWithRetry` mencoba ulang `rename` hingga 5 percobaan (jeda 15/30/60/120 ms) khusus kode `EPERM`/`EBUSY`/`EACCES`, langsung meneruskan galat lain, dan `writeState` menghapus berkas `.tmp` bila rename tetap gagal. Opsi `renameFile`/`retryDelaysMs` pada `createFileCmsStore` untuk test deterministik; 3 test di `tests/cms-store.test.ts`.
+- **I-12 galat server menghapus ketikan:** `handleSubmit` menangkap galat tak terduga dan menampilkan pesan umum "Terjadi galat di server. Isian Anda tetap utuh..." tanpa membocorkan pesan internal; sinyal navigasi Next.js (`NEXT_REDIRECT`/`NEXT_NOT_FOUND`/`NEXT_HTTP_ERROR_FALLBACK`) dilempar ulang (`lib/cms/action-errors.ts`, test `tests/cms-action-errors.test.ts`). Bukti browser: berkas store dirusak saat halaman terbuka → aksi gagal, pesan tampil di form dan judul/narasi ketikan tetap utuh tanpa halaman error penuh.
+- **Suggestion/nit:** dialog konfirmasi memakai elemen `<dialog>` native + `showModal()` (fokus pindah ke input alasan, Escape menutup; terbukti di browser); `lib/cms/oidc.ts` di luar produksi hanya aktif bila `ADMIN_MOCK_OIDC === "true"`; `describeField` mengenali pola `images.<n>.alt|caption.<locale>` dan `images.<n>.src` (`tests/cms-review2-rules.test.ts`).
+- **Uji ulang B-03 di browser (build produksi):** konflik 409, galat validasi 422, dan sesi berakhir tetap mempertahankan ketikan ("Typed Title Conflict R2", "Typed Title Validation R2", "Typed Title Session R2").
+- **Verifikasi:** `npm run typecheck`, `npm run lint`, `npm test` (25 file / 185 test), `npm run build` lulus semua. Tidak ada dependency baru; `docs/reviews/`, `Requirement/`, `docs/specs/`, `docs/design/` tidak diubah.
 
 ## Belum dikerjakan atau diblokir
 
