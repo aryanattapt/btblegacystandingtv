@@ -21,6 +21,7 @@ import {
 } from "../../_components/Fields";
 import { cardClass, inputClass, labelClass } from "../../_components/ui";
 import { requireStaffPage } from "@/lib/cms/auth";
+import { isNameSearchEnabled } from "@/lib/cms/flags";
 import { formatUtc } from "@/lib/cms/format";
 import { channelLabel, describeCollection, roleLabel } from "@/lib/cms/labels";
 import { getCmsStore } from "@/lib/cms/store";
@@ -41,6 +42,7 @@ export default async function AdminEntryPage({ params }: EntryPageProps) {
 
   const isPublisher = staff.role === "publisher";
   const editable = entry.status === "draft";
+  const nameSearchEnabled = isNameSearchEnabled();
 
   return (
     <AdminShell staffName={staff.displayName} roleLabel={roleLabel(staff.role)} active="entries">
@@ -194,14 +196,22 @@ export default async function AdminEntryPage({ params }: EntryPageProps) {
 
         {/* Panel samping: review, izin, arsip */}
         <aside className="space-y-6">
-          <SidePanel entry={entry} isPublisher={isPublisher} />
+          <SidePanel entry={entry} isPublisher={isPublisher} nameSearchEnabled={nameSearchEnabled} />
         </aside>
       </div>
     </AdminShell>
   );
 }
 
-function SidePanel({ entry, isPublisher }: { entry: CmsEntry; isPublisher: boolean }) {
+function SidePanel({
+  entry,
+  isPublisher,
+  nameSearchEnabled,
+}: {
+  entry: CmsEntry;
+  isPublisher: boolean;
+  nameSearchEnabled: boolean;
+}) {
   if (entry.status === "draft") {
     return (
       <section className={cardClass}>
@@ -237,7 +247,7 @@ function SidePanel({ entry, isPublisher }: { entry: CmsEntry; isPublisher: boole
             Referensi ini bersifat privat dan tidak ditampilkan ke publik.
           </p>
           <div className="mt-4">
-            <ActionForm action={publishAction} submitLabel="Terbitkan">
+            <ActionForm action={publishAction} submitLabel="Terbitkan" revision={entry.revision}>
               <input type="hidden" name="entryId" value={entry.id} />
               <label className="block space-y-1">
                 <span className={labelClass}>Bukti izin kiosk (wajib)</span>
@@ -337,7 +347,7 @@ function SidePanel({ entry, isPublisher }: { entry: CmsEntry; isPublisher: boole
             </section>
           ) : null}
 
-          {!entry.permissions.nameSearch ? (
+          {nameSearchEnabled && !entry.permissions.nameSearch ? (
             <section className={cardClass}>
               <h2 className="text-base font-semibold text-slate-900">Tambah izin Pencarian Nama (P1)</h2>
               <div className="mt-3">
@@ -361,23 +371,42 @@ function SidePanel({ entry, isPublisher }: { entry: CmsEntry; isPublisher: boole
 
             {entry.permissions.gallery ? (
               <div className="mt-4">
-                <ActionForm action={revokeChannelAction} submitLabel="Cabut izin galeri" tone="danger">
+                <ActionForm
+                  action={revokeChannelAction}
+                  submitLabel="Cabut izin galeri"
+                  tone="danger"
+                  confirm={{
+                    title: "Cabut izin Galeri HP?",
+                    description:
+                      "Konten tetap tayang di Standing TV; hilang dari Galeri HP dalam ≤60 detik. Pencarian Nama (P1) ikut dicabut. Tindakan ini tidak dapat dibatalkan.",
+                    confirmLabel: "Konfirmasi cabut izin galeri",
+                    cancelLabel: "Batal",
+                  }}
+                >
                   <input type="hidden" name="entryId" value={entry.id} />
                   <input type="hidden" name="channel" value="gallery" />
                   <label className="block space-y-1">
                     <span className={labelClass}>Alasan pencabutan</span>
                     <input type="text" name="reason" required className={inputClass} />
                   </label>
-                  <p className="text-xs text-slate-500">
-                    Mencabut galeri ikut mencabut pencarian nama. Konten tetap tayang di Standing TV.
-                  </p>
                 </ActionForm>
               </div>
             ) : null}
 
             {entry.permissions.nameSearch ? (
               <div className="mt-4">
-                <ActionForm action={revokeChannelAction} submitLabel="Cabut izin pencarian nama" tone="danger">
+                <ActionForm
+                  action={revokeChannelAction}
+                  submitLabel="Cabut izin pencarian nama"
+                  tone="danger"
+                  confirm={{
+                    title: "Cabut izin Pencarian Nama (P1)?",
+                    description:
+                      "Hanya menonaktifkan penemuan lewat pencarian nama. Konten tetap tayang di Standing TV dan Galeri HP. Tindakan ini tidak dapat dibatalkan.",
+                    confirmLabel: "Konfirmasi cabut izin",
+                    cancelLabel: "Batal",
+                  }}
+                >
                   <input type="hidden" name="entryId" value={entry.id} />
                   <input type="hidden" name="channel" value="nameSearch" />
                   <label className="block space-y-1">
@@ -389,21 +418,40 @@ function SidePanel({ entry, isPublisher }: { entry: CmsEntry; isPublisher: boole
             ) : null}
 
             <div className="mt-4 rounded-lg border border-red-200 bg-red-50/60 p-4">
-              <ActionForm action={revokeChannelAction} submitLabel="Cabut izin kiosk" tone="danger">
+              <ActionForm
+                action={revokeChannelAction}
+                submitLabel="Cabut izin kiosk"
+                tone="danger"
+                confirm={{
+                  title: "Tarik dari semua kanal & arsipkan?",
+                  description:
+                    "Seluruh izin (Standing TV, Galeri HP, Pencarian Nama) ditutup, entri keluar dari playlist, dan layar aktif bersih dalam ≤60 detik. Tindakan ini tidak dapat dibatalkan.",
+                  confirmLabel: "Konfirmasi tarik tayang",
+                  cancelLabel: "Batal",
+                }}
+              >
                 <input type="hidden" name="entryId" value={entry.id} />
                 <input type="hidden" name="channel" value="kiosk" />
                 <label className="block space-y-1">
                   <span className={labelClass}>Alasan</span>
                   <input type="text" name="reason" required className={inputClass} />
                 </label>
-                <p className="text-xs text-slate-600">
-                  Menutup semua kanal, mengeluarkan dari playlist, dan mengarsipkan entri.
-                </p>
               </ActionForm>
             </div>
 
             <div className="mt-4 rounded-lg border border-slate-200 p-4">
-              <ActionForm action={archiveAction} submitLabel="Arsipkan entri" tone="danger">
+              <ActionForm
+                action={archiveAction}
+                submitLabel="Arsipkan entri"
+                tone="danger"
+                confirm={{
+                  title: "Arsipkan entri ini?",
+                  description:
+                    "Seluruh izin kanal ditutup dan konten keluar dari layar aktif dalam ≤60 detik. Entri tetap dapat dipulihkan sebagai draf versi baru.",
+                  confirmLabel: "Konfirmasi arsipkan",
+                  cancelLabel: "Batal",
+                }}
+              >
                 <input type="hidden" name="entryId" value={entry.id} />
                 <label className="block space-y-1">
                   <span className={labelClass}>Alasan pengarsipan</span>

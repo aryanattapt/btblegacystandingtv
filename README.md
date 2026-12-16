@@ -82,7 +82,7 @@ Ruang kerja staf sekolah untuk mengelola konten, dengan store JSON lokal (`.data
 - **Konflik simpan 409**: tombol "Muat versi terbaru" tersedia tanpa menghapus isian lokal.
 - **Bukti izin bersifat privat**: referensi bukti tidak pernah ditulis ke audit atau ditampilkan ulang di UI.
 
-Untuk mencoba CMS lokal: `ADMIN_MOCK_OIDC=true ADMIN_INSECURE_COOKIES=true CONTENT_SOURCE=cms npm run dev`, lalu buka `/admin/login`. Dengan `CONTENT_SOURCE=cms`, Standing TV dan Galeri HP membaca entri CMS yang sudah tayang berizin kiosk (entri yang dicabut hilang dari TV dan Galeri tanpa perlu restart).
+Untuk mencoba CMS lokal: `ADMIN_MOCK_OIDC=true ADMIN_INSECURE_COOKIES=true CONTENT_SOURCE=cms npm run dev`, lalu buka `/admin/login`. Login tiruan selalu mati di produksi dan `.env.example` bawaannya `ADMIN_MOCK_OIDC=false`; di produksi `ADMIN_SESSION_SECRET` (minimal 16 karakter) wajib diisi. Dengan `CONTENT_SOURCE=cms`, Standing TV dan Galeri HP membaca entri CMS yang sudah tayang berizin kiosk (entri yang dicabut hilang dari TV dan Galeri tanpa perlu restart).
 
 Belum ada: unggah berkas foto fisik ke storage privat, login OIDC asli, dan adapter PostgreSQL.
 

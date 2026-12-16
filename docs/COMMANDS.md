@@ -55,9 +55,24 @@ Untuk mencoba Galeri HP (`/gallery/*`) secara lokal, setel `GALLERY_ENABLED=true
 | Galeri HP | `/gallery/entry/[id]` | Detail entri Galeri HP |
 | Galeri HP | `/gallery/year` | Filter angkatan & koleksi Galeri HP |
 | Galeri HP API | `/gallery/api/entries/[id]/status` | Cek status izin kanal `gallery` |
-| CMS Staf | `/admin/*` | Sedang dalam pengerjaan (lihat `docs/implementation/progress.md`) |
+| CMS Staf | `/admin/login`, `/admin`, `/admin/entries/new`, `/admin/entries/[id]`, `/admin/playlist`, `/admin/archive`, `/admin/403` | CMS Staf berjalan dengan store JSON lokal (lihat bagian 3a) |
 
 Tambahkan `?lang=id` untuk versi Bahasa Indonesia.
+
+## 3a. Mencoba CMS Staf secara Lokal
+
+Login OIDC resmi belum tersedia (D-02). Login tiruan hanya untuk pengembangan lokal dan **selalu mati di produksi**, apa pun isi `ADMIN_MOCK_OIDC`:
+
+```bash
+ADMIN_MOCK_OIDC=true ADMIN_INSECURE_COOKIES=true CONTENT_SOURCE=cms npm run dev
+```
+
+- Buka `http://localhost:3000/admin/login`, lalu pilih akun Editor atau Publisher.
+- `CMS_DATA_FILE` kosong berarti data CMS disimpan di `.data/cms.json` (tidak masuk git). Hapus berkas itu untuk memulai dari kosong.
+- `CONTENT_SOURCE=cms` membuat Standing TV dan Galeri HP membaca entri CMS yang sudah tayang berizin kiosk/`gallery`; tanpa itu TV/Galeri memakai data contoh statis.
+- Di produksi, `ADMIN_SESSION_SECRET` (minimal 16 karakter) wajib diisi; aplikasi menolak menandatangani sesi bila kosong.
+- Penyimpanan JSON memakai antrean baca-ubah-tulis dalam satu proses; jalankan CMS pada satu instance sampai adapter PostgreSQL tersedia.
+- Flag `ALUMNI_NAME_SEARCH_ENABLED=true` membuka izin Pencarian Nama (P1) di CMS (default mati).
 
 ## 4. Belum Tersedia
 
