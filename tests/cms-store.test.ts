@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -132,5 +132,80 @@ describe("B-02: update store mengantrekan read-modify-write", () => {
     expect(good.ok).toBe(true);
     const final = await store.read();
     expect(final.entries.map((entry) => entry.id)).toEqual(["draft-benar"]);
+  });
+});
+
+describe("I-11: rename dicoba ulang untuk EPERM/EBUSY/EACCES dan .tmp dibersihkan", () => {
+  it("mencoba ulang rename sementara yang gagal lalu berhasil", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "btb-cms-i11a-"));
+    dirs.push(dir);
+    const attempts: string[] = [];
+    const failureCodes = ["EPERM", "EBUSY", "EACCES"];
+    const store = createFileCmsStore(join(dir, "cms.json"), {
+      retryDelaysMs: [0, 0, 0, 0],
+      renameFile: async (from, to) => {
+        attempts.push(from);
+        const code = failureCodes[attempts.length - 1];
+        if (code) {
+          const error = new Error(`gagal rename ${code}`) as NodeJS.ErrnoException;
+          error.code = code;
+          throw error;
+        }
+        const { rename } = await import("node:fs/promises");
+        await rename(from, to);
+      },
+    });
+
+    const result = await store.update((state) => createDraft(state, editor, draftInput("after-retry"), NOW));
+    expect(result.ok).toBe(true);
+    expect(attempts).toHaveLength(4);
+    const final = await store.read();
+    expect(final.entries.map((entry) => entry.id)).toEqual(["after-retry"]);
+    const files = await readdir(dir);
+    expect(files.filter((name) => name.endsWith(".tmp"))).toEqual([]);
+  });
+
+  it("menghapus berkas .tmp bila rename tetap gagal permanen", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "btb-cms-i11b-"));
+    dirs.push(dir);
+    const attempts: string[] = [];
+    const store = createFileCmsStore(join(dir, "cms.json"), {
+      retryDelaysMs: [0, 0],
+      renameFile: async (from) => {
+        attempts.push(from);
+        const error = new Error("akses ditolak") as NodeJS.ErrnoException;
+        error.code = "EACCES";
+        throw error;
+      },
+    });
+
+    await expect(
+      store.update((state) => createDraft(state, editor, draftInput("must-fail"), NOW)),
+    ).rejects.toThrow(/akses ditolak/);
+    expect(attempts).toHaveLength(3);
+    const files = await readdir(dir);
+    expect(files.filter((name) => name.endsWith(".tmp"))).toEqual([]);
+    await expect(store.read()).resolves.toMatchObject({ entries: [] });
+  });
+
+  it("tidak mencoba ulang galat rename yang bukan EPERM/EBUSY/EACCES", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "btb-cms-i11c-"));
+    dirs.push(dir);
+    let calls = 0;
+    const store = createFileCmsStore(join(dir, "cms.json"), {
+      retryDelaysMs: [0, 0],
+      renameFile: async () => {
+        calls += 1;
+        const error = new Error("ruang habis") as NodeJS.ErrnoException;
+        error.code = "ENOSPC";
+        throw error;
+      },
+    });
+    await expect(
+      store.update((state) => createDraft(state, editor, draftInput("disk-full"), NOW)),
+    ).rejects.toThrow(/ruang habis/);
+    expect(calls).toBe(1);
+    const files = await readdir(dir);
+    expect(files.filter((name) => name.endsWith(".tmp"))).toEqual([]);
   });
 });
