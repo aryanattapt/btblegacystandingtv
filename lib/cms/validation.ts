@@ -49,7 +49,21 @@ export function collectionBelongsToMenu(menuSlug: string, collectionSlug: string
 }
 
 /** Label field dalam bahasa Indonesia untuk ditampilkan di formulir CMS. */
+const IMAGE_FIELD_PATTERN = /^images\.(\d+)\.(alt|caption)\.(en|id)$/;
+const IMAGE_SRC_PATTERN = /^images\.(\d+)\.src$/;
+
 export function describeField(field: string): string {
+  const imageMatch = IMAGE_FIELD_PATTERN.exec(field);
+  if (imageMatch) {
+    const index = Number(imageMatch[1] ?? "0") + 1;
+    const kind = imageMatch[2] === "alt" ? "Teks alternatif" : "Caption";
+    const locale = (imageMatch[3] ?? "").toUpperCase();
+    return `${kind} foto ${index} (${locale})`;
+  }
+  const srcMatch = IMAGE_SRC_PATTERN.exec(field);
+  if (srcMatch) {
+    return `Alamat foto ${Number(srcMatch[1] ?? "0") + 1}`;
+  }
   const labels: Record<string, string> = {
     id: "Slug",
     menuSlug: "Menu",

@@ -5,5 +5,5 @@
  */
 export function isMockOidcEnabled(): boolean {
   if (process.env.NODE_ENV === "production") return false;
-  return process.env.ADMIN_MOCK_OIDC !== "false";
+  return process.env.ADMIN_MOCK_OIDC === "true";
 }
