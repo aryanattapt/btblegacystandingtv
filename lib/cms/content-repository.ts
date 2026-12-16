@@ -1,11 +1,9 @@
 import { orderCollectionEntries } from "@/lib/content/ordering";
 import type { ContentRepository } from "@/lib/content/repository";
 import type { Entry } from "@/lib/content/types";
-import { resolveActivePlaylist } from "./workflow";
-import type { CmsEntry, CmsState } from "./types";
-
-// CmsEntry dipakai pada penanda izin kiosk di bawah.
 import type { CmsStore } from "./store";
+import type { CmsEntry, CmsState } from "./types";
+import { resolveActivePlaylist } from "./workflow";
 
 /** Apakah entri CMS boleh tayang di kanal kiosk (published + izin kiosk aktif). */
 export function isKioskPublished(entry: CmsEntry): boolean {

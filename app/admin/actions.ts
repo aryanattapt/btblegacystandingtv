@@ -9,8 +9,8 @@ import { isMockOidcEnabled } from "@/lib/cms/oidc";
 import { SESSION_COOKIE, createSessionToken } from "@/lib/cms/session";
 import { getCmsStore } from "@/lib/cms/store";
 import type { LocalizedText } from "@/lib/catalog/types";
-import type { Channel, DraftInput, StaffUser } from "@/lib/cms/types";
-import { findMenuSlugForCollection } from "@/lib/cms/validation";
+import type { DraftInput, StaffUser } from "@/lib/cms/types";
+import { findMenuSlugForCollection, parseChannel } from "@/lib/cms/validation";
 import {
   addEntryImage,
   archiveEntry,
@@ -20,10 +20,11 @@ import {
   restoreArchived,
   returnToDraft,
   saveDraft,
+  saveDraftAndSubmitForReview,
   savePlaylist,
-  submitForReview,
   updateChannelPermission,
   type CmsFailure,
+  type SaveDraftInput,
 } from "@/lib/cms/workflow";
 
 function text(formData: FormData, key: string): string {
@@ -60,7 +61,7 @@ function revalidateAdminEntry(entryId?: string): void {
 }
 
 /* ------------------------------------------------------------------ */
-/* Login / logout (CMS-01, mock OIDC sampai D-02 selesai)              */
+/* Login / logout (CMS-01, mock OIDC lokal sampai D-02 selesai)        */
 /* ------------------------------------------------------------------ */
 
 export async function loginAction(formData: FormData): Promise<void> {
@@ -108,13 +109,28 @@ export async function createEntryAction(
     year: numberOrNull(text(formData, "year")),
   };
 
-  const state = await getCmsStore().read();
-  const result = createDraft(state, actor, input, new Date().toISOString());
+  const result = await getCmsStore().update((state) =>
+    createDraft(state, actor, input, new Date().toISOString()),
+  );
   if (!result.ok) return failureToState(result);
 
-  await getCmsStore().write(result.state);
   revalidateAdminEntry(result.data.entry.id);
   return okState("Draf dibuat.", { redirectTo: `/admin/entries/${result.data.entry.id}` });
+}
+
+function draftInputFromForm(formData: FormData, entryId: string): SaveDraftInput {
+  const collectionSlug = text(formData, "collectionSlug");
+  return {
+    entryId,
+    expectedRevision: Number(text(formData, "expectedRevision")),
+    menuSlug: findMenuSlugForCollection(collectionSlug) ?? "",
+    collectionSlug,
+    kind: text(formData, "kind") === "album" ? "album" : "article",
+    title: bilingual(formData, "title"),
+    shortSummary: bilingual(formData, "shortSummary"),
+    narrative: bilingual(formData, "narrative"),
+    year: numberOrNull(text(formData, "year")),
+  };
 }
 
 export async function draftAction(
@@ -125,42 +141,32 @@ export async function draftAction(
   if (!actor) return errorState("UNAUTHENTICATED", "Sesi berakhir. Silakan masuk lagi.");
 
   const entryId = text(formData, "entryId");
-  const expectedRevision = Number(text(formData, "expectedRevision"));
   const intent = text(formData, "intent");
+  const input = draftInputFromForm(formData, entryId);
   const now = new Date().toISOString();
   const store = getCmsStore();
-  const state = await store.read();
 
   if (intent === "submit") {
-    const submitted = submitForReview(state, actor, entryId, now);
-    if (!submitted.ok) return failureToState(submitted);
-    await store.write(submitted.state);
+    // B-04: simpan perubahan form lalu ajukan review dalam satu operasi.
+    const result = await store.update((state) =>
+      saveDraftAndSubmitForReview(state, actor, input, now),
+    );
+    if (!result.ok) return failureToState(result);
     revalidateAdminEntry(entryId);
-    return okState("Draf diajukan untuk review Publisher.", {
-      revision: submitted.data.entry.revision,
+    if (!result.submitted) {
+      return errorState("VALIDATION_FAILED", result.message, {
+        fields: result.fields,
+        revision: result.entry.revision,
+      });
+    }
+    return okState("Draf disimpan dan diajukan untuk review Publisher.", {
+      revision: result.entry.revision,
     });
   }
 
-  const collectionSlug = text(formData, "collectionSlug");
-  const saved = saveDraft(
-    state,
-    actor,
-    {
-      entryId,
-      expectedRevision,
-      menuSlug: findMenuSlugForCollection(collectionSlug) ?? "",
-      collectionSlug,
-      kind: text(formData, "kind") === "album" ? "album" : "article",
-      title: bilingual(formData, "title"),
-      shortSummary: bilingual(formData, "shortSummary"),
-      narrative: bilingual(formData, "narrative"),
-      year: numberOrNull(text(formData, "year")),
-    },
-    now,
-  );
+  const saved = await store.update((state) => saveDraft(state, actor, input, now));
   if (!saved.ok) return failureToState(saved);
 
-  await store.write(saved.state);
   revalidateAdminEntry(entryId);
   return okState(`Draf disimpan (revisi ${saved.data.entry.revision}).`, {
     revision: saved.data.entry.revision,
@@ -175,23 +181,22 @@ export async function addImageAction(
   if (!actor) return errorState("UNAUTHENTICATED", "Sesi berakhir. Silakan masuk lagi.");
 
   const entryId = text(formData, "entryId");
-  const store = getCmsStore();
-  const state = await store.read();
-  const result = addEntryImage(
-    state,
-    actor,
-    {
-      entryId,
-      expectedRevision: Number(text(formData, "expectedRevision")),
-      src: text(formData, "src") || null,
-      alt: bilingual(formData, "alt"),
-      caption: bilingual(formData, "caption"),
-    },
-    new Date().toISOString(),
+  const result = await getCmsStore().update((state) =>
+    addEntryImage(
+      state,
+      actor,
+      {
+        entryId,
+        expectedRevision: Number(text(formData, "expectedRevision")),
+        src: text(formData, "src") || null,
+        alt: bilingual(formData, "alt"),
+        caption: bilingual(formData, "caption"),
+      },
+      new Date().toISOString(),
+    ),
   );
   if (!result.ok) return failureToState(result);
 
-  await store.write(result.state);
   revalidateAdminEntry(entryId);
   return okState("Foto ditambahkan ke draf.", { revision: result.data.entry.revision });
 }
@@ -204,21 +209,20 @@ export async function removeImageAction(
   if (!actor) return errorState("UNAUTHENTICATED", "Sesi berakhir. Silakan masuk lagi.");
 
   const entryId = text(formData, "entryId");
-  const store = getCmsStore();
-  const state = await store.read();
-  const result = removeEntryImage(
-    state,
-    actor,
-    {
-      entryId,
-      imageId: text(formData, "imageId"),
-      expectedRevision: Number(text(formData, "expectedRevision")),
-    },
-    new Date().toISOString(),
+  const result = await getCmsStore().update((state) =>
+    removeEntryImage(
+      state,
+      actor,
+      {
+        entryId,
+        imageId: text(formData, "imageId"),
+        expectedRevision: Number(text(formData, "expectedRevision")),
+      },
+      new Date().toISOString(),
+    ),
   );
   if (!result.ok) return failureToState(result);
 
-  await store.write(result.state);
   revalidateAdminEntry(entryId);
   return okState("Foto dilepas dari draf.", { revision: result.data.entry.revision });
 }
@@ -235,23 +239,23 @@ export async function publishAction(
   if (!actor) return errorState("UNAUTHENTICATED", "Sesi berakhir. Silakan masuk lagi.");
 
   const entryId = text(formData, "entryId");
-  const store = getCmsStore();
-  const state = await store.read();
-  const result = publishEntry(
-    state,
-    actor,
-    {
-      entryId,
-      evidence: {
-        kiosk: text(formData, "kioskEvidence"),
-        gallery: text(formData, "galleryEvidence") || null,
+  const result = await getCmsStore().update((state) =>
+    publishEntry(
+      state,
+      actor,
+      {
+        entryId,
+        expectedRevision: Number(text(formData, "expectedRevision")),
+        evidence: {
+          kiosk: text(formData, "kioskEvidence"),
+          gallery: text(formData, "galleryEvidence") || null,
+        },
       },
-    },
-    new Date().toISOString(),
+      new Date().toISOString(),
+    ),
   );
   if (!result.ok) return failureToState(result);
 
-  await store.write(result.state);
   revalidateAdminEntry(entryId);
   return okState("Entri diterbitkan.");
 }
@@ -264,17 +268,16 @@ export async function returnToDraftAction(
   if (!actor) return errorState("UNAUTHENTICATED", "Sesi berakhir. Silakan masuk lagi.");
 
   const entryId = text(formData, "entryId");
-  const store = getCmsStore();
-  const state = await store.read();
-  const result = returnToDraft(
-    state,
-    actor,
-    { entryId, note: text(formData, "note") },
-    new Date().toISOString(),
+  const result = await getCmsStore().update((state) =>
+    returnToDraft(
+      state,
+      actor,
+      { entryId, note: text(formData, "note") },
+      new Date().toISOString(),
+    ),
   );
   if (!result.ok) return failureToState(result);
 
-  await store.write(result.state);
   revalidateAdminEntry(entryId);
   return okState("Dikembalikan ke draf.");
 }
@@ -286,19 +289,21 @@ export async function grantChannelAction(
   const actor = await actorOrNull();
   if (!actor) return errorState("UNAUTHENTICATED", "Sesi berakhir. Silakan masuk lagi.");
 
+  // I-06: nilai kanal dari form diperiksa terhadap daftar putih.
+  const channel = parseChannel(text(formData, "channel"));
+  if (!channel) return errorState("INVALID_INPUT", "Kanal izin tidak dikenal.");
+
   const entryId = text(formData, "entryId");
-  const channel = text(formData, "channel") as Channel;
-  const store = getCmsStore();
-  const state = await store.read();
-  const result = updateChannelPermission(
-    state,
-    actor,
-    { entryId, channel, action: "grant", evidence: text(formData, "evidence") },
-    new Date().toISOString(),
+  const result = await getCmsStore().update((state) =>
+    updateChannelPermission(
+      state,
+      actor,
+      { entryId, channel, action: "grant", evidence: text(formData, "evidence") },
+      new Date().toISOString(),
+    ),
   );
   if (!result.ok) return failureToState(result);
 
-  await store.write(result.state);
   revalidateAdminEntry(entryId);
   return okState(`Izin kanal ${channel} ditambahkan.`);
 }
@@ -310,19 +315,20 @@ export async function revokeChannelAction(
   const actor = await actorOrNull();
   if (!actor) return errorState("UNAUTHENTICATED", "Sesi berakhir. Silakan masuk lagi.");
 
+  const channel = parseChannel(text(formData, "channel"));
+  if (!channel) return errorState("INVALID_INPUT", "Kanal izin tidak dikenal.");
+
   const entryId = text(formData, "entryId");
-  const channel = text(formData, "channel") as Channel;
-  const store = getCmsStore();
-  const state = await store.read();
-  const result = updateChannelPermission(
-    state,
-    actor,
-    { entryId, channel, action: "revoke", reason: text(formData, "reason") },
-    new Date().toISOString(),
+  const result = await getCmsStore().update((state) =>
+    updateChannelPermission(
+      state,
+      actor,
+      { entryId, channel, action: "revoke", reason: text(formData, "reason") },
+      new Date().toISOString(),
+    ),
   );
   if (!result.ok) return failureToState(result);
 
-  await store.write(result.state);
   revalidateAdminEntry(entryId);
   return okState(
     channel === "kiosk"
@@ -339,17 +345,16 @@ export async function archiveAction(
   if (!actor) return errorState("UNAUTHENTICATED", "Sesi berakhir. Silakan masuk lagi.");
 
   const entryId = text(formData, "entryId");
-  const store = getCmsStore();
-  const state = await store.read();
-  const result = archiveEntry(
-    state,
-    actor,
-    { entryId, reason: text(formData, "reason") },
-    new Date().toISOString(),
+  const result = await getCmsStore().update((state) =>
+    archiveEntry(
+      state,
+      actor,
+      { entryId, reason: text(formData, "reason") },
+      new Date().toISOString(),
+    ),
   );
   if (!result.ok) return failureToState(result);
 
-  await store.write(result.state);
   revalidateAdminEntry(entryId);
   return okState("Entri diarsipkan; seluruh izin kanal ditutup.");
 }
@@ -362,12 +367,11 @@ export async function restoreAction(
   if (!actor) return errorState("UNAUTHENTICATED", "Sesi berakhir. Silakan masuk lagi.");
 
   const entryId = text(formData, "entryId");
-  const store = getCmsStore();
-  const state = await store.read();
-  const result = restoreArchived(state, actor, entryId, new Date().toISOString());
+  const result = await getCmsStore().update((state) =>
+    restoreArchived(state, actor, entryId, new Date().toISOString()),
+  );
   if (!result.ok) return failureToState(result);
 
-  await store.write(result.state);
   revalidateAdminEntry(entryId);
   return okState(
     `Dipulihkan sebagai draf versi konten ${result.data.entry.contentVersion}. Silakan ajukan review ulang.`,
@@ -386,36 +390,32 @@ export async function savePlaylistAction(
   const actor = await actorOrNull();
   if (!actor) return errorState("UNAUTHENTICATED", "Sesi berakhir. Silakan masuk lagi.");
 
-  const store = getCmsStore();
-  const state = await store.read();
-  const entryIds = new Set(state.entries.map((entry) => entry.id));
-
-  const items: { entryId: string; order: number; active: boolean }[] = [];
-  for (const entryId of entryIds) {
-    const orderRaw = text(formData, `order.${entryId}`);
-    if (!orderRaw) continue;
+  const ordered: { entryId: string; order: number; active: boolean }[] = [];
+  for (const key of formData.keys()) {
+    if (!key.startsWith("order.")) continue;
+    const entryId = key.slice("order.".length);
+    const orderRaw = text(formData, key);
     const order = Number(orderRaw);
-    if (!Number.isFinite(order)) continue;
-    items.push({
-      entryId,
-      order,
-      active: formData.get(`active.${entryId}`) === "on",
-    });
+    if (!entryId || !orderRaw || !Number.isFinite(order)) continue;
+    ordered.push({ entryId, order, active: formData.get(`active.${entryId}`) === "on" });
   }
-  items.sort((a, b) => a.order - b.order || a.entryId.localeCompare(b.entryId));
+  ordered.sort((a, b) => a.order - b.order || a.entryId.localeCompare(b.entryId));
 
-  const result = savePlaylist(
-    state,
-    actor,
-    {
-      items: items.map((item) => ({ entryId: item.entryId, active: item.active })),
-      expectedVersion: Number(text(formData, "expectedVersion")),
-    },
-    new Date().toISOString(),
+  const result = await getCmsStore().update((state) =>
+    savePlaylist(
+      state,
+      actor,
+      {
+        items: ordered.map((item) => ({ entryId: item.entryId, active: item.active })),
+        expectedVersion: Number(text(formData, "expectedVersion")),
+      },
+      new Date().toISOString(),
+    ),
   );
   if (!result.ok) return failureToState(result);
 
-  await store.write(result.state);
   revalidateAdminEntry();
-  return okState(`Playlist disimpan (versi ${result.data.version}).`, { revision: result.data.version });
+  return okState(`Playlist disimpan (versi ${result.data.version}).`, {
+    revision: result.data.version,
+  });
 }
